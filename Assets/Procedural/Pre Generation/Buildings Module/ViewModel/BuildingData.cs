@@ -1,0 +1,10 @@
+public class BuildingData
+{
+    public MobType mobType;
+    public EnergyType baseEnergyType;
+    public BiomeType biomeType;
+    public SpiritType spiritType;
+    public MobLevel mobLevel;
+    public int energyCount;
+    public int biomeRegionId;
+}

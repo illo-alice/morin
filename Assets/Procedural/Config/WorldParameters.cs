@@ -1,0 +1,38 @@
+using UnityEngine;
+
+public static class WorldParameters
+{
+    private static WorldConfig _config;
+
+    public static bool IsInitialized => _config != null;
+    public static WorldConfig Config => RequireConfig();
+    public static Props Props => RequireConfig().Props;
+    public static int Seed => RequireConfig().Seed;
+    public static int ChunkSize => RequireConfig().ChunkSize;
+    public static int WorldDimension => RequireConfig().WorldDimension;
+    public static int BiomeRegionSizeInChunks => RequireConfig().BiomeRegionSizeInChunks;
+    public static int BiomeVoronoiSearchRadius => RequireConfig().BiomeVoronoiSearchRadius;
+    public static int BuildingEnergyCountMin => RequireConfig().BuildingEnergyCountMin;
+    public static int BuildingEnergyCountMax => RequireConfig().BuildingEnergyCountMax;
+    public static int WorldSize => ChunkSize * WorldDimension;
+    public static Vector2Int CentralChunk => new(WorldDimension / 2, WorldDimension / 2);
+    public static Vector2 CentralPoint => new(CentralChunk.x * ChunkSize + ChunkSize / 2, CentralChunk.y * ChunkSize + ChunkSize / 2);
+
+    public static void Initialize(WorldConfig config)
+    {
+        _config = config;
+    }
+
+    public static MobLevelChance[] GetBuildingMobLevelChances(Zone zone)
+    {
+        return RequireConfig().GetBuildingMobLevelChances(zone);
+    }
+
+    private static WorldConfig RequireConfig()
+    {
+        if (_config == null)
+            throw new System.InvalidOperationException($"{nameof(WorldParameters)} must be initialized with {nameof(WorldConfig)} before use.");
+
+        return _config;
+    }
+}

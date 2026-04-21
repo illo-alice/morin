@@ -1,0 +1,34 @@
+using System;
+using UnityEngine;
+
+[Serializable]
+public class PropData
+{
+    [SerializeField] private PropType _propType;
+    [SerializeField] private BiomeType _biomeType;
+    [SerializeField] private GameObject _prefab;
+    [SerializeField] private int _radius;
+    [SerializeField] private float _density;
+    
+    public PropType PropType => _propType;
+    public BiomeType BiomeType => _biomeType;
+    public GameObject Prefab => _prefab;
+    public int Radius => _radius;
+    public float Density => _density;
+    
+    [HideInInspector] 
+    public Vector2 position;
+
+    public PropData CloneAt(Vector2 newPosition)
+    {
+        return new PropData
+        {
+            _propType = _propType,
+            _biomeType = _biomeType,
+            _prefab = _prefab,
+            _radius = _radius,
+            _density = _density,
+            position = newPosition
+        };
+    }
+}

@@ -1,0 +1,100 @@
+using System;
+using UnityEngine;
+
+[CreateAssetMenu(fileName = "WorldConfig", menuName = "Procedural/World Config")]
+public class WorldConfig : ScriptableObject
+{
+    [SerializeField] private int _seed = 123;
+    [SerializeField] private int _chunkSize = 64;
+    [SerializeField] private int _worldDimension = 10;
+    [SerializeField] private int _biomeRegionSizeInChunks = 4;
+    [SerializeField] private int _biomeVoronoiSearchRadius = 2;
+    [SerializeField] private int _buildingEnergyCountMin = 1;
+    [SerializeField] private int _buildingEnergyCountMax = 6;
+    [SerializeField] private Props _props;
+    [SerializeField] private ZoneMobLevelChances[] _buildingMobLevelChances =
+    {
+        new ZoneMobLevelChances(
+            Zone.Easy,
+            new[]
+            {
+                new MobLevelChance(MobLevel.Weak, 50),
+                new MobLevelChance(MobLevel.Normal, 30),
+                new MobLevelChance(MobLevel.Strong, 20),
+            }
+        ),
+        new ZoneMobLevelChances(
+            Zone.Normal,
+            new[]
+            {
+                new MobLevelChance(MobLevel.Weak, 25),
+                new MobLevelChance(MobLevel.Normal, 50),
+                new MobLevelChance(MobLevel.Strong, 25),
+            }
+        ),
+        new ZoneMobLevelChances(
+            Zone.Hard,
+            new[]
+            {
+                new MobLevelChance(MobLevel.Weak, 10),
+                new MobLevelChance(MobLevel.Normal, 30),
+                new MobLevelChance(MobLevel.Strong, 60),
+            }
+        ),
+    };
+
+    public int Seed => _seed;
+    public int ChunkSize => Mathf.Max(1, _chunkSize);
+    public int WorldDimension => Mathf.Max(1, _worldDimension);
+    public int BiomeRegionSizeInChunks => Mathf.Max(1, _biomeRegionSizeInChunks);
+    public int BiomeVoronoiSearchRadius => Mathf.Max(1, _biomeVoronoiSearchRadius);
+    public int BuildingEnergyCountMin => _buildingEnergyCountMin;
+    public int BuildingEnergyCountMax => _buildingEnergyCountMax;
+    public Props Props => _props;
+
+    public MobLevelChance[] GetBuildingMobLevelChances(Zone zone)
+    {
+        if (_buildingMobLevelChances == null)
+            return Array.Empty<MobLevelChance>();
+
+        for (var i = 0; i < _buildingMobLevelChances.Length; i++)
+        {
+            var zoneChances = _buildingMobLevelChances[i];
+
+            if (zoneChances != null && zoneChances.zone == zone)
+                return zoneChances.chances ?? Array.Empty<MobLevelChance>();
+        }
+
+        return Array.Empty<MobLevelChance>();
+    }
+}
+
+[Serializable]
+public class ZoneMobLevelChances
+{
+    public Zone zone;
+    public MobLevelChance[] chances;
+
+    public ZoneMobLevelChances()
+    {
+    }
+
+    public ZoneMobLevelChances(Zone zone, MobLevelChance[] chances)
+    {
+        this.zone = zone;
+        this.chances = chances;
+    }
+}
+
+[Serializable]
+public struct MobLevelChance
+{
+    public MobLevel mobLevel;
+    public int chance;
+
+    public MobLevelChance(MobLevel mobLevel, int chance)
+    {
+        this.mobLevel = mobLevel;
+        this.chance = chance;
+    }
+}
