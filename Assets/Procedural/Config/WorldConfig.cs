@@ -11,6 +11,7 @@ public class WorldConfig : ScriptableObject
     [SerializeField] private int _biomeVoronoiSearchRadius = 2;
     [SerializeField] private int _buildingEnergyCountMin = 1;
     [SerializeField] private int _buildingEnergyCountMax = 6;
+    [SerializeField] private int _goalCount = 6;
     [SerializeField] private Props _props;
     [SerializeField] private ZoneMobLevelChances[] _buildingMobLevelChances =
     {
@@ -50,6 +51,7 @@ public class WorldConfig : ScriptableObject
     public int BiomeVoronoiSearchRadius => Mathf.Max(1, _biomeVoronoiSearchRadius);
     public int BuildingEnergyCountMin => _buildingEnergyCountMin;
     public int BuildingEnergyCountMax => _buildingEnergyCountMax;
+    public int GoalCount => _goalCount;
     public Props Props => _props;
 
     public MobLevelChance[] GetBuildingMobLevelChances(Zone zone)

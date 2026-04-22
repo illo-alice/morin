@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public static class RandomUtil
@@ -37,6 +39,18 @@ public static class RandomUtil
         var range = maxExclusive - minInclusive;
 
         return minInclusive + hash % range;
+    }
+
+    public static IEnumerable<T> Mixed<T>(this IEnumerable<T> source, int salt = 0)
+    {
+        return source
+            .Select((value, index) => new
+            {
+                Value = value,
+                Sort = Hash(WorldParameters.Seed, salt, index)
+            })
+            .OrderBy(item => item.Sort)
+            .Select(item => item.Value);
     }
 
     public static SpiritType GetSpiritType(int chunkX, int chunkY, int propIndex, PropData prop, int biomeRegionId)

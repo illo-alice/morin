@@ -7,6 +7,8 @@ public class WorldConfigBoot : MonoBehaviour, IBootable
 
     public WorldConfig Config => _config;
 
+    public int BootSequenceNumber => 0;
+
     public void Boot()
     {
         if (_config == null)

@@ -176,4 +176,7 @@ public enum PropType
     MainBuilding,
     Building,
     Environment,
+    Furnace,
+    Cage,
+    Funnel,
 }

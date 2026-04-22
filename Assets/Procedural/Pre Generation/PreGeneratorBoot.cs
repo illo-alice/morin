@@ -1,16 +1,33 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 
 public class PreGeneratorBoot : MonoBehaviour, IBootable
 {
+    public int BootSequenceNumber => 1;
+
+    public readonly UnityEvent<PreGeneratorData> OnDataReady = new();
+
+    public PreGeneratorData currentData;
+    
     public void Boot()
     {
-        PreGeneratorData.buildings = PreGenerator.Generate<PreBuildingsModule, List<BuildingData>>();
+        var data = new PreGeneratorData
+        {
+            buildings = PreGenerator.Generate<PreBuildingsModule, List<BuildingData>>(),
+        };
+        
+        currentData = data;
+        OnDataReady.Invoke(data);
+    }
+    
+    public void EndPreGeneration()
+    {
+        currentData = null;
     }
 }
 
-public static class PreGeneratorData
+public class PreGeneratorData
 {
-    public static List<BuildingData> buildings;
+    public List<BuildingData> buildings;
 }
