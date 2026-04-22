@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public class ChunkUtil
 {
@@ -150,6 +151,229 @@ public class ChunkUtil
         var y = Mathf.FloorToInt(point.y / WorldParameters.ChunkSize);
         
         return new Vector2Int(x, y);
+    }
+
+    public static float GetTerrainHeightByWorldPoint(Vector2 point)
+    {
+        var amplitude = 1f;
+        var frequency = 1f / WorldParameters.TerrainNoiseScale;
+        var noiseValue = 0f;
+        var amplitudeSum = 0f;
+
+        for (var octave = 0; octave < WorldParameters.TerrainNoiseOctaves; octave++)
+        {
+            var offsetX = RandomUtil.Range(-100000, 100000, WorldParameters.Seed, 1200, octave);
+            var offsetY = RandomUtil.Range(-100000, 100000, WorldParameters.Seed, 1201, octave);
+            var sampleX = (point.x + offsetX) * frequency;
+            var sampleY = (point.y + offsetY) * frequency;
+
+            noiseValue += Mathf.PerlinNoise(sampleX, sampleY) * amplitude;
+            amplitudeSum += amplitude;
+            amplitude *= WorldParameters.TerrainNoisePersistence;
+            frequency *= WorldParameters.TerrainNoiseLacunarity;
+        }
+
+        if (amplitudeSum <= 0f)
+            return WorldParameters.TerrainHeightOffset;
+
+        var normalizedNoise = noiseValue / amplitudeSum;
+        return WorldParameters.TerrainHeightOffset + (normalizedNoise * 2f - 1f) * WorldParameters.TerrainHeightAmplitude;
+    }
+
+    public static Mesh CreateTerrainMeshByChunkId(Vector2Int chunkId, int resolution)
+    {
+        var chunkSize = WorldParameters.ChunkSize;
+        var origin = new Vector2(chunkId.x * chunkSize, chunkId.y * chunkSize);
+
+        return CreateTerrainMesh(origin, chunkSize, resolution);
+    }
+
+    public static Mesh CreateTerrainMesh(Vector2 worldOrigin, int size, int resolution)
+    {
+        resolution = Mathf.Max(1, resolution);
+
+        var vertices = new List<Vector3>();
+        var uvs = new List<Vector2>();
+        var trianglesByBiome = CreateTriangleLists();
+        var vertexCountPerLine = resolution + 1;
+        var step = size / (float)resolution;
+
+        for (var z = 0; z <= resolution; z++)
+        for (var x = 0; x <= resolution; x++)
+        {
+            var localPoint = new Vector2(x * step, z * step);
+            var worldPoint = worldOrigin + localPoint;
+            var height = GetTerrainHeightByWorldPoint(worldPoint);
+
+            vertices.Add(new Vector3(localPoint.x, height, localPoint.y));
+            uvs.Add(new Vector2(x / (float)resolution, z / (float)resolution));
+        }
+
+        for (var z = 0; z < resolution; z++)
+        for (var x = 0; x < resolution; x++)
+        {
+            var v00 = z * vertexCountPerLine + x;
+            var v10 = v00 + 1;
+            var v01 = v00 + vertexCountPerLine;
+            var v11 = v01 + 1;
+            var biome = BiomeUtil.GetBiomeByPoint(worldOrigin + new Vector2((x + 0.5f) * step, (z + 0.5f) * step));
+
+            AddTriangle(trianglesByBiome, biome, v00, v01, v10);
+            AddTriangle(trianglesByBiome, biome, v10, v01, v11);
+        }
+
+        AddTerrainSkirts(vertices, uvs, trianglesByBiome, worldOrigin, resolution, size, vertexCountPerLine);
+
+        var mesh = new Mesh
+        {
+            name = $"Terrain Chunk {worldOrigin.x:0}_{worldOrigin.y:0} LOD {resolution}",
+        };
+
+        if (vertices.Count > ushort.MaxValue)
+            mesh.indexFormat = IndexFormat.UInt32;
+
+        mesh.SetVertices(vertices);
+        mesh.SetUVs(0, uvs);
+        mesh.subMeshCount = BiomeTypeEnum.Count;
+
+        for (var i = 0; i < trianglesByBiome.Length; i++)
+            mesh.SetTriangles(trianglesByBiome[i], i, true);
+
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+
+        return mesh;
+    }
+
+    private static List<int>[] CreateTriangleLists()
+    {
+        var triangles = new List<int>[BiomeTypeEnum.Count];
+
+        for (var i = 0; i < triangles.Length; i++)
+            triangles[i] = new List<int>();
+
+        return triangles;
+    }
+
+    private static void AddTerrainSkirts(
+        List<Vector3> vertices,
+        List<Vector2> uvs,
+        List<int>[] trianglesByBiome,
+        Vector2 worldOrigin,
+        int resolution,
+        int size,
+        int vertexCountPerLine)
+    {
+        if (WorldParameters.TerrainSkirtDepth <= 0f)
+            return;
+
+        AddTerrainSkirtEdge(vertices, uvs, trianglesByBiome, worldOrigin, resolution, size, vertexCountPerLine, TerrainSkirtEdge.Bottom);
+        AddTerrainSkirtEdge(vertices, uvs, trianglesByBiome, worldOrigin, resolution, size, vertexCountPerLine, TerrainSkirtEdge.Top);
+        AddTerrainSkirtEdge(vertices, uvs, trianglesByBiome, worldOrigin, resolution, size, vertexCountPerLine, TerrainSkirtEdge.Left);
+        AddTerrainSkirtEdge(vertices, uvs, trianglesByBiome, worldOrigin, resolution, size, vertexCountPerLine, TerrainSkirtEdge.Right);
+    }
+
+    private static void AddTerrainSkirtEdge(
+        List<Vector3> vertices,
+        List<Vector2> uvs,
+        List<int>[] trianglesByBiome,
+        Vector2 worldOrigin,
+        int resolution,
+        int size,
+        int vertexCountPerLine,
+        TerrainSkirtEdge edge)
+    {
+        var bottomIndices = new int[resolution + 1];
+
+        for (var i = 0; i <= resolution; i++)
+        {
+            var sourceTopIndex = GetTerrainEdgeVertexIndex(i, resolution, vertexCountPerLine, edge);
+            var topVertex = vertices[sourceTopIndex];
+            var bottomVertex = new Vector3(topVertex.x, topVertex.y - WorldParameters.TerrainSkirtDepth, topVertex.z);
+
+            bottomIndices[i] = vertices.Count;
+            vertices.Add(topVertex);
+            uvs.Add(uvs[sourceTopIndex]);
+
+            bottomIndices[i] = vertices.Count;
+            vertices.Add(bottomVertex);
+            uvs.Add(uvs[sourceTopIndex]);
+        }
+
+        for (var i = 0; i < resolution; i++)
+        {
+            var skirtTopA = bottomIndices[i] - 1;
+            var skirtBottomA = bottomIndices[i];
+            var skirtTopB = bottomIndices[i + 1] - 1;
+            var skirtBottomB = bottomIndices[i + 1];
+            var biome = BiomeUtil.GetBiomeByPoint(GetTerrainEdgeWorldPoint(worldOrigin, i + 0.5f, resolution, size, edge));
+
+            AddTriangle(trianglesByBiome, biome, skirtTopA, skirtBottomA, skirtTopB);
+            AddTriangle(trianglesByBiome, biome, skirtTopB, skirtBottomA, skirtBottomB);
+        }
+    }
+
+    private static int GetTerrainEdgeVertexIndex(int index, int resolution, int vertexCountPerLine, TerrainSkirtEdge edge)
+    {
+        switch (edge)
+        {
+            case TerrainSkirtEdge.Bottom:
+                return index;
+            case TerrainSkirtEdge.Top:
+                return resolution * vertexCountPerLine + index;
+            case TerrainSkirtEdge.Left:
+                return index * vertexCountPerLine;
+            case TerrainSkirtEdge.Right:
+                return index * vertexCountPerLine + resolution;
+            default:
+                return index;
+        }
+    }
+
+    private static Vector2 GetTerrainEdgeWorldPoint(Vector2 worldOrigin, float index, int resolution, int size, TerrainSkirtEdge edge)
+    {
+        var position = index / resolution * size;
+
+        switch (edge)
+        {
+            case TerrainSkirtEdge.Bottom:
+                return worldOrigin + new Vector2(position, 0f);
+            case TerrainSkirtEdge.Top:
+                return worldOrigin + new Vector2(position, size);
+            case TerrainSkirtEdge.Left:
+                return worldOrigin + new Vector2(0f, position);
+            case TerrainSkirtEdge.Right:
+                return worldOrigin + new Vector2(size, position);
+            default:
+                return worldOrigin;
+        }
+    }
+
+    private static void AddTriangle(List<int>[] trianglesByBiome, BiomeType biome, int first, int second, int third)
+    {
+        var triangles = trianglesByBiome[GetBiomeSubMeshIndex(biome)];
+        triangles.Add(first);
+        triangles.Add(second);
+        triangles.Add(third);
+    }
+
+    private static int GetBiomeSubMeshIndex(BiomeType biome)
+    {
+        for (var i = 0; i < BiomeTypeEnum.Values.Length; i++)
+        {
+            if (BiomeTypeEnum.Values[i] == biome)
+                return i;
+        }
+
+        return 0;
+    }
+
+    private enum TerrainSkirtEdge
+    {
+        Bottom,
+        Top,
+        Left,
+        Right,
     }
 }
 

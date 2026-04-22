@@ -17,6 +17,13 @@ public static class WorldParameters
     public static int GoalCount => RequireConfig().GoalCount;
     public static float RegionEnergyTransportCostMin => RequireConfig().RegionEnergyTransportCostMin;
     public static float RegionEnergyTransportCostMax => RequireConfig().RegionEnergyTransportCostMax;
+    public static float TerrainHeightAmplitude => RequireConfig().TerrainHeightAmplitude;
+    public static float TerrainHeightOffset => RequireConfig().TerrainHeightOffset;
+    public static float TerrainNoiseScale => RequireConfig().TerrainNoiseScale;
+    public static int TerrainNoiseOctaves => RequireConfig().TerrainNoiseOctaves;
+    public static float TerrainNoisePersistence => RequireConfig().TerrainNoisePersistence;
+    public static float TerrainNoiseLacunarity => RequireConfig().TerrainNoiseLacunarity;
+    public static float TerrainSkirtDepth => RequireConfig().TerrainSkirtDepth;
     public static EnergyVector FurnaceEnergyCostPerSpiritMin => RequireConfig().FurnaceEnergyCostPerSpiritMin;
     public static EnergyVector FurnaceEnergyCostPerSpiritMax => RequireConfig().FurnaceEnergyCostPerSpiritMax;
     public static EnergyVector CageEnergyCostPerSpiritSecondMin => RequireConfig().CageEnergyCostPerSpiritSecondMin;

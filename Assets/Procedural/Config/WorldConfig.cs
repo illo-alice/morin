@@ -14,6 +14,13 @@ public class WorldConfig : ScriptableObject
     [SerializeField] private int _goalCount = 6;
     [SerializeField] private float _regionEnergyTransportCostMin = 0.05f;
     [SerializeField] private float _regionEnergyTransportCostMax = 0.25f;
+    [SerializeField] private float _terrainHeightAmplitude = 8f;
+    [SerializeField] private float _terrainHeightOffset;
+    [SerializeField] private float _terrainNoiseScale = 120f;
+    [SerializeField] private int _terrainNoiseOctaves = 4;
+    [SerializeField] private float _terrainNoisePersistence = 0.5f;
+    [SerializeField] private float _terrainNoiseLacunarity = 2f;
+    [SerializeField] private float _terrainSkirtDepth = 12f;
     [SerializeField] private EnergyVector _furnaceEnergyCostPerSpiritMin = new(0.1f, 0f, 0f);
     [SerializeField] private EnergyVector _furnaceEnergyCostPerSpiritMax = new(0.5f, 0f, 0f);
     [SerializeField] private EnergyVector _cageEnergyCostPerSpiritSecondMin = new(0.01f, 0f, 0f);
@@ -60,6 +67,13 @@ public class WorldConfig : ScriptableObject
     public int GoalCount => _goalCount;
     public float RegionEnergyTransportCostMin => Mathf.Max(0f, _regionEnergyTransportCostMin);
     public float RegionEnergyTransportCostMax => Mathf.Max(RegionEnergyTransportCostMin, _regionEnergyTransportCostMax);
+    public float TerrainHeightAmplitude => Mathf.Max(0f, _terrainHeightAmplitude);
+    public float TerrainHeightOffset => _terrainHeightOffset;
+    public float TerrainNoiseScale => Mathf.Max(0.001f, _terrainNoiseScale);
+    public int TerrainNoiseOctaves => Mathf.Max(1, _terrainNoiseOctaves);
+    public float TerrainNoisePersistence => Mathf.Clamp01(_terrainNoisePersistence);
+    public float TerrainNoiseLacunarity => Mathf.Max(1f, _terrainNoiseLacunarity);
+    public float TerrainSkirtDepth => Mathf.Max(0f, _terrainSkirtDepth);
     public EnergyVector FurnaceEnergyCostPerSpiritMin => _furnaceEnergyCostPerSpiritMin;
     public EnergyVector FurnaceEnergyCostPerSpiritMax => _furnaceEnergyCostPerSpiritMax;
     public EnergyVector CageEnergyCostPerSpiritSecondMin => _cageEnergyCostPerSpiritSecondMin;
