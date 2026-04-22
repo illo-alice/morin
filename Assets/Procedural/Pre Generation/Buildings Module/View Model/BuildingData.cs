@@ -7,4 +7,5 @@ public class BuildingData
     public MobLevel mobLevel;
     public int energyCount;
     public int biomeRegionId;
+    public UnityEngine.Vector2 position;
 }

@@ -15,6 +15,12 @@ public static class WorldParameters
     public static int BuildingEnergyCountMin => RequireConfig().BuildingEnergyCountMin;
     public static int BuildingEnergyCountMax => RequireConfig().BuildingEnergyCountMax;
     public static int GoalCount => RequireConfig().GoalCount;
+    public static float RegionEnergyTransportCostMin => RequireConfig().RegionEnergyTransportCostMin;
+    public static float RegionEnergyTransportCostMax => RequireConfig().RegionEnergyTransportCostMax;
+    public static EnergyVector FurnaceEnergyCostPerSpiritMin => RequireConfig().FurnaceEnergyCostPerSpiritMin;
+    public static EnergyVector FurnaceEnergyCostPerSpiritMax => RequireConfig().FurnaceEnergyCostPerSpiritMax;
+    public static EnergyVector CageEnergyCostPerSpiritSecondMin => RequireConfig().CageEnergyCostPerSpiritSecondMin;
+    public static EnergyVector CageEnergyCostPerSpiritSecondMax => RequireConfig().CageEnergyCostPerSpiritSecondMax;
     public static int WorldSize => ChunkSize * WorldDimension;
     public static Vector2Int CentralChunk => new(WorldDimension / 2, WorldDimension / 2);
     public static Vector2 CentralPoint => new(CentralChunk.x * ChunkSize + ChunkSize / 2, CentralChunk.y * ChunkSize + ChunkSize / 2);

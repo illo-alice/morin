@@ -33,6 +33,7 @@ public static class BuildingUtil
             energyCount = GetEnergyCount(chunkX, chunkY, propIndex, prop, biomeRegionId, zone),
             mobLevel = GetMobLevel(chunkX, chunkY, propIndex, prop, biomeRegionId, zone),
             biomeRegionId = biomeRegionId,
+            position = prop.position,
         };
     }
 

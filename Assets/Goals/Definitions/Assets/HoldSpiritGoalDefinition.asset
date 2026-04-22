@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b193b01f417768340b4fa72d47f55c47, type: 3}
+  m_Name: HoldSpiritGoalDefinition
+  m_EditorClassIdentifier: Assembly-CSharp::HoldSpiritGoalDefinition
+  _weight: 1
+  _minAmount: 3
+  _maxAmount: 8
+  _minHoldTime: 3
+  _maxHoldTime: 10
+  _canRequireSpecificType: 1
+  _canRequireSpecificCage: 1

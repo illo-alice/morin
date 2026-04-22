@@ -12,6 +12,12 @@ public class WorldConfig : ScriptableObject
     [SerializeField] private int _buildingEnergyCountMin = 1;
     [SerializeField] private int _buildingEnergyCountMax = 6;
     [SerializeField] private int _goalCount = 6;
+    [SerializeField] private float _regionEnergyTransportCostMin = 0.05f;
+    [SerializeField] private float _regionEnergyTransportCostMax = 0.25f;
+    [SerializeField] private EnergyVector _furnaceEnergyCostPerSpiritMin = new(0.1f, 0f, 0f);
+    [SerializeField] private EnergyVector _furnaceEnergyCostPerSpiritMax = new(0.5f, 0f, 0f);
+    [SerializeField] private EnergyVector _cageEnergyCostPerSpiritSecondMin = new(0.01f, 0f, 0f);
+    [SerializeField] private EnergyVector _cageEnergyCostPerSpiritSecondMax = new(0.1f, 0f, 0f);
     [SerializeField] private Props _props;
     [SerializeField] private ZoneMobLevelChances[] _buildingMobLevelChances =
     {
@@ -52,6 +58,12 @@ public class WorldConfig : ScriptableObject
     public int BuildingEnergyCountMin => _buildingEnergyCountMin;
     public int BuildingEnergyCountMax => _buildingEnergyCountMax;
     public int GoalCount => _goalCount;
+    public float RegionEnergyTransportCostMin => Mathf.Max(0f, _regionEnergyTransportCostMin);
+    public float RegionEnergyTransportCostMax => Mathf.Max(RegionEnergyTransportCostMin, _regionEnergyTransportCostMax);
+    public EnergyVector FurnaceEnergyCostPerSpiritMin => _furnaceEnergyCostPerSpiritMin;
+    public EnergyVector FurnaceEnergyCostPerSpiritMax => _furnaceEnergyCostPerSpiritMax;
+    public EnergyVector CageEnergyCostPerSpiritSecondMin => _cageEnergyCostPerSpiritSecondMin;
+    public EnergyVector CageEnergyCostPerSpiritSecondMax => _cageEnergyCostPerSpiritSecondMax;
     public Props Props => _props;
 
     public MobLevelChance[] GetBuildingMobLevelChances(Zone zone)

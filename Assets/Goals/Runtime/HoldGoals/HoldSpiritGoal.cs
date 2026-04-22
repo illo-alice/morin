@@ -1,30 +1,31 @@
 public class HoldSpiritGoal : GoalBase
 {
     public SpiritType? SpiritType { get; }
+    public int? CageId { get; }
 
     private readonly float _holdTime;
 
     public float HoldTime => _holdTime;
 
     public override string DisplayName =>
-        SpiritType.HasValue
-            ? $"Hold {Progress.FinishedValue:0.#} {SpiritType.Value} spirits for {_holdTime:0.#} seconds"
-            : $"Hold {Progress.FinishedValue:0.#} spirits for {_holdTime:0.#} seconds";
+        $"{GetHoldText()}{GetCageText()}";
 
-    public HoldSpiritGoal(float holdTime, float initialValue, float finishedValue, SpiritType? spiritType = null)
+    public HoldSpiritGoal(float holdTime, float initialValue, float finishedValue, SpiritType? spiritType = null, int? cageId = null)
     {
         _holdTime = holdTime;
         SpiritType = spiritType;
+        CageId = cageId;
         Progress = new GoalProgress(initialValue, finishedValue, this);
     }
 
     public override bool CanGenerate(GoalGenerationContext context)
     {
-        var amount = (int)Progress.FinishedValue;
+        return context.CanHoldSpirits((int)Progress.FinishedValue, _holdTime, SpiritType, CageId);
+    }
 
-        return SpiritType.HasValue
-            ? context.HasSpirits(amount, SpiritType.Value)
-            : context.HasAnySpirits(amount);
+    public override bool TryReserveResources(GoalGenerationContext context)
+    {
+        return context.TryReserveHoldSpirits((int)Progress.FinishedValue, _holdTime, SpiritType, CageId);
     }
 
     public override bool ConflictsWith(IGoal other)
@@ -32,13 +33,8 @@ public class HoldSpiritGoal : GoalBase
         if (other is not HoldSpiritGoal holdGoal)
             return false;
 
-        if (!SpiritType.HasValue && !holdGoal.SpiritType.HasValue)
-            return true;
-
-        if (!SpiritType.HasValue || !holdGoal.SpiritType.HasValue)
-            return false;
-
-        return SpiritType.Value == holdGoal.SpiritType.Value;
+        return FiltersConflict(SpiritType, holdGoal.SpiritType) &&
+               FiltersConflict(CageId, holdGoal.CageId);
     }
 
     public void AddProgress(int spiritCount, float holdTime)
@@ -48,4 +44,17 @@ public class HoldSpiritGoal : GoalBase
 
         Progress.Value += totalSpirits;
     }
+
+    private string GetHoldText()
+    {
+        return SpiritType.HasValue
+            ? $"Hold {Progress.FinishedValue:0.#} {SpiritType.Value} spirits for {_holdTime:0.#} seconds"
+            : $"Hold {Progress.FinishedValue:0.#} spirits for {_holdTime:0.#} seconds";
+    }
+
+    private string GetCageText()
+    {
+        return CageId.HasValue ? $" in cage #{CageId.Value}" : string.Empty;
+    }
+
 }

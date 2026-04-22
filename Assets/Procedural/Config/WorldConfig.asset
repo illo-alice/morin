@@ -19,6 +19,25 @@ MonoBehaviour:
   _biomeVoronoiSearchRadius: 2
   _buildingEnergyCountMin: 1
   _buildingEnergyCountMax: 6
+  _goalCount: 6
+  _regionEnergyTransportCostMin: 0.05
+  _regionEnergyTransportCostMax: 0.15
+  _furnaceEnergyCostPerSpiritMin:
+    _vibe: 0.1
+    _electric: 0
+    _smile: 0
+  _furnaceEnergyCostPerSpiritMax:
+    _vibe: 0.5
+    _electric: 0
+    _smile: 0
+  _cageEnergyCostPerSpiritSecondMin:
+    _vibe: 0.01
+    _electric: 0
+    _smile: 0
+  _cageEnergyCostPerSpiritSecondMax:
+    _vibe: 0.1
+    _electric: 0
+    _smile: 0
   _props: {fileID: 11400000, guid: c0c345b50e1838545901731641a4a043, type: 2}
   _buildingMobLevelChances:
   - zone: 0

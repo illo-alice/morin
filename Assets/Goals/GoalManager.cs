@@ -27,10 +27,21 @@ public class GoalManager : MonoBehaviour
         _goals.Clear();
         _goalsByType.Clear();
 
+        Debug.Log(
+            $"Generating goals. Buildings: {data?.buildings?.Count ?? 0}, " +
+            $"Structures: {data?.structures?.Count ?? 0}, " +
+            $"Definitions: {_goalDefinitions.Count}, Target: {_goalsCount}"
+        );
+
         var context = GoalGenerationContext.FromPreGeneratorData(data);
 
         for (var attempt = 0; _goals.Count < _goalsCount && attempt < _maxGenerationAttempts; attempt++)
             TryGenerateGoal(context);
+
+        Debug.Log($"Generated {_goals.Count}/{_goalsCount} goals in up to {_maxGenerationAttempts} attempts.");
+
+        if (_goals.Count == 0)
+            Debug.LogWarning("No goals were generated. Check that goal definitions are assigned and pre-generation produced enough structures/resources.");
     }
 
     private bool TryGenerateGoal(GoalGenerationContext context)
@@ -49,6 +60,9 @@ public class GoalManager : MonoBehaviour
             return false;
 
         if (!goal.CanGenerate(context))
+            return false;
+
+        if (!goal.TryReserveResources(context))
             return false;
 
         AddGoal(goal);
@@ -72,6 +86,7 @@ public class GoalManager : MonoBehaviour
     private void AddGoal(IGoal goal)
     {
         _goals.Add(goal);
+        Debug.Log($"Generated goal: {goal.DisplayName} [{goal.BarText}] ({goal.GoalType.Name})");
 
         if (!_goalsByType.TryGetValue(goal.GoalType, out var sameTypeGoals))
         {

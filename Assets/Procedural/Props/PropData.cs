@@ -19,7 +19,15 @@ public class PropData
     [HideInInspector] 
     public Vector2 position;
 
+    [HideInInspector]
+    public int stableId;
+
     public PropData CloneAt(Vector2 newPosition)
+    {
+        return CloneAt(newPosition, stableId);
+    }
+
+    public PropData CloneAt(Vector2 newPosition, int newStableId)
     {
         return new PropData
         {
@@ -28,7 +36,8 @@ public class PropData
             _prefab = _prefab,
             _radius = _radius,
             _density = _density,
-            position = newPosition
+            position = newPosition,
+            stableId = newStableId,
         };
     }
 }

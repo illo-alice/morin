@@ -8,6 +8,7 @@ public class HoldSpiritGoalDefinition : GoalDefinition
     [SerializeField, Min(0.1f)] private float _minHoldTime = 3f;
     [SerializeField, Min(0.1f)] private float _maxHoldTime = 10f;
     [SerializeField] private bool _canRequireSpecificType = true;
+    [SerializeField] private bool _canRequireSpecificCage = true;
 
     public override IGoal CreateGoal(GoalGenerationContext context)
     {
@@ -16,7 +17,7 @@ public class HoldSpiritGoalDefinition : GoalDefinition
         var amount = context.Range(_minAmount, maxAmount + 1, 401);
         var holdTime = context.Range(_minHoldTime, maxHoldTime, 402);
 
-        return new HoldSpiritGoal(holdTime, 0, amount, GetRandomSpiritType(context));
+        return new HoldSpiritGoal(holdTime, 0, amount, GetRandomSpiritType(context), GetRandomCageId(context));
     }
 
     private SpiritType? GetRandomSpiritType(GoalGenerationContext context)
@@ -26,5 +27,14 @@ public class HoldSpiritGoalDefinition : GoalDefinition
 
         var availableTypes = GoalGenerationRandom.GetAvailableSpiritTypes(context);
         return availableTypes.Count == 0 ? null : availableTypes[context.Range(0, availableTypes.Count, 404)];
+    }
+
+    private int? GetRandomCageId(GoalGenerationContext context)
+    {
+        if (!_canRequireSpecificCage || context.Value01(405) < 0.5f)
+            return null;
+
+        var availableIds = context.GetAvailableStructureIds(PropType.Cage);
+        return availableIds.Count == 0 ? null : availableIds[context.Range(0, availableIds.Count, 406)];
     }
 }

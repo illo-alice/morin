@@ -1,10 +1,15 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Collections;
+using UnityEngine.Events;
 using UnityEngine;
 
 public class Boot : MonoBehaviour
 {
-    private List<IBootable>  _bootables;
+    public readonly UnityEvent<BootProgress> OnProgressChanged = new();
+    public readonly UnityEvent OnBootFinished = new();
+
+    private List<IBootable> _bootables;
 
     private void Awake()
     {
@@ -24,10 +29,36 @@ public class Boot : MonoBehaviour
             return 0;
         });
 
-        foreach (var bootable in _bootables)
+    }
+
+    private void Start()
+    {
+        StartCoroutine(BootRoutine());
+    }
+
+    private IEnumerator BootRoutine()
+    {
+        for (var i = 0; i < _bootables.Count; i++)
         {
+            var bootable = _bootables[i];
+
+            if (bootable is IProgressBootable progressBootable)
+            {
+                yield return progressBootable.BootRoutine(progress =>
+                {
+                    var totalProgress = (i + progress.Value) / _bootables.Count;
+                    OnProgressChanged.Invoke(new BootProgress(totalProgress, progress.Message));
+                });
+
+                continue;
+            }
+
             bootable.Boot();
+            OnProgressChanged.Invoke(new BootProgress((i + 1f) / _bootables.Count, bootable.GetType().Name));
+            yield return null;
         }
+
+        OnBootFinished.Invoke();
     }
 }
 
@@ -35,4 +66,21 @@ public interface IBootable
 {
     int BootSequenceNumber { get; }
     void Boot();
+}
+
+public interface IProgressBootable : IBootable
+{
+    IEnumerator BootRoutine(System.Action<BootProgress> onProgress);
+}
+
+public readonly struct BootProgress
+{
+    public readonly float Value;
+    public readonly string Message;
+
+    public BootProgress(float value, string message)
+    {
+        Value = Mathf.Clamp01(value);
+        Message = message;
+    }
 }

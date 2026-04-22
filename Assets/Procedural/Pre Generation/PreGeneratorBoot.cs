@@ -1,24 +1,62 @@
 using System.Collections.Generic;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 
-public class PreGeneratorBoot : MonoBehaviour, IBootable
+public class PreGeneratorBoot : MonoBehaviour, IProgressBootable
 {
     public int BootSequenceNumber => 1;
 
     public readonly UnityEvent<PreGeneratorData> OnDataReady = new();
+    public readonly UnityEvent<PreGenerationProgress> OnProgressChanged = new();
 
     public PreGeneratorData currentData;
     
     public void Boot()
     {
+        StartCoroutine(BootRoutine(null));
+    }
+
+    public IEnumerator BootRoutine(System.Action<BootProgress> onProgress)
+    {
         var data = new PreGeneratorData
         {
-            buildings = PreGenerator.Generate<PreBuildingsModule, List<BuildingData>>(),
+            buildings = new List<BuildingData>(),
+            structures = new List<StructureData>(),
         };
-        
+
+        var dimension = WorldParameters.WorldDimension;
+        var totalChunks = dimension * dimension;
+        var processedChunks = 0;
+
+        for (var x = 0; x < dimension; x++)
+        for (var y = 0; y < dimension; y++)
+        {
+            data.buildings.AddRange(BuildingUtil.GetBuildingsByChunkId(x, y));
+            data.structures.AddRange(StructureUtil.GetStructuresByChunkId(x, y));
+
+            processedChunks++;
+            var progress = new PreGenerationProgress(
+                processedChunks / (float)totalChunks,
+                $"Pre-generating world {processedChunks}/{totalChunks}"
+            );
+
+            OnProgressChanged.Invoke(progress);
+            onProgress?.Invoke(new BootProgress(progress.Value, progress.Message));
+
+            yield return null;
+        }
+
         currentData = data;
         OnDataReady.Invoke(data);
+        
+        Debug.Log("Start Waiting To Clear Data");
+        
+        yield return new WaitForSeconds(10f);
+
+        EndPreGeneration();
+        
+        Debug.Log("Data Cleared");
     }
     
     public void EndPreGeneration()
@@ -30,4 +68,5 @@ public class PreGeneratorBoot : MonoBehaviour, IBootable
 public class PreGeneratorData
 {
     public List<BuildingData> buildings;
+    public List<StructureData> structures;
 }

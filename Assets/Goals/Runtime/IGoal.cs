@@ -8,5 +8,6 @@ public interface IGoal
     GoalProgress Progress { get; }
 
     bool CanGenerate(GoalGenerationContext context);
+    bool TryReserveResources(GoalGenerationContext context);
     bool ConflictsWith(IGoal other);
 }

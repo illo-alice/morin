@@ -1,25 +1,26 @@
 public class BurnSpiritGoal : GoalBase
 {
     public SpiritType? SpiritType { get; }
+    public int? FurnaceId { get; }
 
     public override string DisplayName =>
-        SpiritType.HasValue
-            ? $"Burn {Progress.FinishedValue:0.#} {SpiritType.Value} spirits"
-            : $"Burn {Progress.FinishedValue:0.#} spirits";
+        $"{GetBurnText()}{GetFurnaceText()}";
 
-    public BurnSpiritGoal(float initialValue, float finishedValue, SpiritType? spiritType = null)
+    public BurnSpiritGoal(float initialValue, float finishedValue, SpiritType? spiritType = null, int? furnaceId = null)
     {
         SpiritType = spiritType;
+        FurnaceId = furnaceId;
         Progress = new GoalProgress(initialValue, finishedValue, this);
     }
 
     public override bool CanGenerate(GoalGenerationContext context)
     {
-        var amount = (int)Progress.FinishedValue;
+        return context.CanBurnSpirits((int)Progress.FinishedValue, SpiritType, FurnaceId);
+    }
 
-        return SpiritType.HasValue
-            ? context.HasSpirits(amount, SpiritType.Value)
-            : context.HasAnySpirits(amount);
+    public override bool TryReserveResources(GoalGenerationContext context)
+    {
+        return context.TryReserveBurnSpirits((int)Progress.FinishedValue, SpiritType, FurnaceId);
     }
 
     public override bool ConflictsWith(IGoal other)
@@ -27,12 +28,20 @@ public class BurnSpiritGoal : GoalBase
         if (other is not BurnSpiritGoal burnGoal)
             return false;
 
-        if (!SpiritType.HasValue && !burnGoal.SpiritType.HasValue)
-            return true;
-
-        if (!SpiritType.HasValue || !burnGoal.SpiritType.HasValue)
-            return false;
-
-        return SpiritType.Value == burnGoal.SpiritType.Value;
+        return FiltersConflict(SpiritType, burnGoal.SpiritType) &&
+               FiltersConflict(FurnaceId, burnGoal.FurnaceId);
     }
+
+    private string GetBurnText()
+    {
+        return SpiritType.HasValue
+            ? $"Burn {Progress.FinishedValue:0.#} {SpiritType.Value} spirits"
+            : $"Burn {Progress.FinishedValue:0.#} spirits";
+    }
+
+    private string GetFurnaceText()
+    {
+        return FurnaceId.HasValue ? $" in furnace #{FurnaceId.Value}" : string.Empty;
+    }
+
 }

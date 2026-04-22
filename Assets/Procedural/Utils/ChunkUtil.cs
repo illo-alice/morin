@@ -56,7 +56,7 @@ public class ChunkUtil
             acceptedCandidates.Add(candidate);
 
             if (candidate.chunkId == targetChunkId && (!propTypeFilter.HasValue || candidate.propType == propTypeFilter.Value))
-                result.Add(candidate.propData.CloneAt(candidate.position));
+                result.Add(candidate.propData.CloneAt(candidate.position, candidate.stableId));
         }
 
         return result.ToArray();
@@ -132,8 +132,8 @@ public class ChunkUtil
 
     private static int CompareCandidates(PropCandidate first, PropCandidate second)
     {
-        var firstTypePriority = GetPropTypePriority(first.propType);
-        var secondTypePriority = GetPropTypePriority(second.propType);
+        var firstTypePriority = PropTypeUtil.GetPriority(first.propType);
+        var secondTypePriority = PropTypeUtil.GetPriority(second.propType);
 
         if (firstTypePriority != secondTypePriority)
             return secondTypePriority.CompareTo(firstTypePriority);
@@ -144,19 +144,12 @@ public class ChunkUtil
         return second.stableId.CompareTo(first.stableId);
     }
 
-    private static int GetPropTypePriority(PropType propType)
+    public static Vector2Int PointToChunkIndex(Vector2 point)
     {
-        switch (propType)
-        {
-            case PropType.MainBuilding:
-                return 3;
-            case PropType.Building:
-                return 2;
-            case PropType.Environment:
-                return 1;
-            default:
-                return 0;
-        }
+        var x = Mathf.FloorToInt(point.x / WorldParameters.ChunkSize);
+        var y = Mathf.FloorToInt(point.y / WorldParameters.ChunkSize);
+        
+        return new Vector2Int(x, y);
     }
 }
 
@@ -173,10 +166,41 @@ public struct PropCandidate
 
 public enum PropType
 {
-    MainBuilding,
     Building,
-    Environment,
+    Environment = 2,
     Furnace,
     Cage,
     Funnel,
+}
+
+public static class PropTypeUtil
+{
+    public static readonly PropType[] GoalStructureTypes =
+    {
+        PropType.Furnace,
+        PropType.Cage,
+        PropType.Funnel,
+    };
+
+    public static int GetPriority(PropType propType)
+    {
+        if (propType == PropType.Building)
+            return 3;
+
+        if (IsGoalStructureType(propType))
+            return 2;
+
+        return 0;
+    }
+
+    public static bool IsGoalStructureType(PropType propType)
+    {
+        for (var i = 0; i < GoalStructureTypes.Length; i++)
+        {
+            if (GoalStructureTypes[i] == propType)
+                return true;
+        }
+
+        return false;
+    }
 }
