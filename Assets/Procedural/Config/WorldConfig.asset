@@ -22,6 +22,13 @@ MonoBehaviour:
   _goalCount: 6
   _regionEnergyTransportCostMin: 0.05
   _regionEnergyTransportCostMax: 0.15
+  _terrainHeightAmplitude: 12
+  _terrainHeightOffset: 0
+  _terrainNoiseScale: 75
+  _terrainNoiseOctaves: 3
+  _terrainNoisePersistence: 0.48
+  _terrainNoiseLacunarity: 2
+  _terrainSkirtDepth: 16
   _furnaceEnergyCostPerSpiritMin:
     _vibe: 0.1
     _electric: 0

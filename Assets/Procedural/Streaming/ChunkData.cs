@@ -10,8 +10,10 @@ public sealed class ChunkData
     public readonly MeshFilter meshFilter;
     public readonly MeshRenderer meshRenderer;
     public readonly MeshCollider meshCollider;
+    public readonly Transform propsRoot;
 
     public int currentResolution = -1;
+    public bool propsSpawned;
 
     public ChunkData(Vector2Int index, Transform parent)
     {
@@ -25,6 +27,10 @@ public sealed class ChunkData
         meshFilter = gameObject.AddComponent<MeshFilter>();
         meshRenderer = gameObject.AddComponent<MeshRenderer>();
         meshCollider = gameObject.AddComponent<MeshCollider>();
+
+        var propsObject = new GameObject("Props");
+        propsObject.transform.SetParent(gameObject.transform, false);
+        propsRoot = propsObject.transform;
     }
 
     public Mesh GetOrCreateMesh(int resolution)
@@ -38,6 +44,21 @@ public sealed class ChunkData
         }
 
         return mesh;
+    }
+
+    public bool TryGetMesh(int resolution, out Mesh mesh)
+    {
+        return _meshesByResolution.TryGetValue(Mathf.Max(1, resolution), out mesh);
+    }
+
+    public void StoreMesh(int resolution, Mesh mesh)
+    {
+        resolution = Mathf.Max(1, resolution);
+
+        if (mesh == null || _meshesByResolution.ContainsKey(resolution))
+            return;
+
+        _meshesByResolution.Add(resolution, mesh);
     }
 
     public void Destroy()

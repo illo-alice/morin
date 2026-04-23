@@ -36,63 +36,63 @@ MonoBehaviour:
     stableId: 0
   - _propType: 3
     _biomeType: 0
-    _prefab: {fileID: 9005418005987639442, guid: b67631115bcc3f04f928ae3ce349becb, type: 3}
+    _prefab: {fileID: 9005418005987639442, guid: 1b3684bc068a140439c8dc2b8ca2d373, type: 3}
     _radius: 8
     _density: 0.00006
     position: {x: 0, y: 0}
     stableId: 0
   - _propType: 3
     _biomeType: 1
-    _prefab: {fileID: 9005418005987639442, guid: b67631115bcc3f04f928ae3ce349becb, type: 3}
+    _prefab: {fileID: 9005418005987639442, guid: 1b3684bc068a140439c8dc2b8ca2d373, type: 3}
     _radius: 8
     _density: 0.00006
     position: {x: 0, y: 0}
     stableId: 0
   - _propType: 3
     _biomeType: 2
-    _prefab: {fileID: 9005418005987639442, guid: b67631115bcc3f04f928ae3ce349becb, type: 3}
+    _prefab: {fileID: 9005418005987639442, guid: 1b3684bc068a140439c8dc2b8ca2d373, type: 3}
     _radius: 8
     _density: 0.00006
     position: {x: 0, y: 0}
     stableId: 0
   - _propType: 4
     _biomeType: 0
-    _prefab: {fileID: 9005418005987639442, guid: b67631115bcc3f04f928ae3ce349becb, type: 3}
+    _prefab: {fileID: 9005418005987639442, guid: 6f294f511c3dda245aa7ea0a2095cc38, type: 3}
     _radius: 8
     _density: 0.00006
     position: {x: 0, y: 0}
     stableId: 0
   - _propType: 4
     _biomeType: 1
-    _prefab: {fileID: 9005418005987639442, guid: b67631115bcc3f04f928ae3ce349becb, type: 3}
+    _prefab: {fileID: 9005418005987639442, guid: 6f294f511c3dda245aa7ea0a2095cc38, type: 3}
     _radius: 8
     _density: 0.00006
     position: {x: 0, y: 0}
     stableId: 0
   - _propType: 4
     _biomeType: 2
-    _prefab: {fileID: 9005418005987639442, guid: b67631115bcc3f04f928ae3ce349becb, type: 3}
+    _prefab: {fileID: 9005418005987639442, guid: 6f294f511c3dda245aa7ea0a2095cc38, type: 3}
     _radius: 8
     _density: 0.00006
     position: {x: 0, y: 0}
     stableId: 0
   - _propType: 5
     _biomeType: 0
-    _prefab: {fileID: 9005418005987639442, guid: b67631115bcc3f04f928ae3ce349becb, type: 3}
+    _prefab: {fileID: 9005418005987639442, guid: 391ff5d9cba04ce4fae8b15fd210b97d, type: 3}
     _radius: 8
     _density: 0.00006
     position: {x: 0, y: 0}
     stableId: 0
   - _propType: 5
     _biomeType: 1
-    _prefab: {fileID: 9005418005987639442, guid: b67631115bcc3f04f928ae3ce349becb, type: 3}
+    _prefab: {fileID: 9005418005987639442, guid: 391ff5d9cba04ce4fae8b15fd210b97d, type: 3}
     _radius: 8
     _density: 0.00006
     position: {x: 0, y: 0}
     stableId: 0
   - _propType: 5
     _biomeType: 2
-    _prefab: {fileID: 9005418005987639442, guid: b67631115bcc3f04f928ae3ce349becb, type: 3}
+    _prefab: {fileID: 9005418005987639442, guid: 391ff5d9cba04ce4fae8b15fd210b97d, type: 3}
     _radius: 8
     _density: 0.00006
     position: {x: 0, y: 0}

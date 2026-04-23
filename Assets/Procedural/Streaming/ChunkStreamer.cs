@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections;
 using UnityEngine;
 
 public class ChunkStreamer : MonoBehaviour
@@ -6,8 +7,10 @@ public class ChunkStreamer : MonoBehaviour
     [SerializeField] private Transform _player;
     [SerializeField] private Material[] _biomeMaterials;
     [SerializeField] private bool _useMeshColliders = true;
+    [SerializeField] private int _cacheExtraChunkMargin = 3;
 
     private readonly Dictionary<Vector2Int, ChunkData> _chunks = new();
+    private readonly Dictionary<Vector2Int, ProceduralWorkHandle> _chunkWorkHandles = new();
     private Vector2Int _currentChunk = new(-1, -1);
 
     public void Update()
@@ -18,11 +21,11 @@ public class ChunkStreamer : MonoBehaviour
         var playerPoint = new Vector2(_player.position.x, _player.position.z);
         var chunkId = ChunkUtil.PointToChunkIndex(playerPoint);
 
-        if (chunkId == _currentChunk)
-            return;
-
-        _currentChunk = chunkId;
-        UpdateChunks();
+        if (chunkId != _currentChunk)
+        {
+            _currentChunk = chunkId;
+            UpdateChunks();
+        }
     }
 
     private void UpdateChunks()
@@ -39,8 +42,28 @@ public class ChunkStreamer : MonoBehaviour
         for (var i = 0; i < chunksToUnload.Count; i++)
             UnloadChunk(chunksToUnload[i]);
 
-        foreach (var chunk in requiredChunks)
-            StreamOrUpdateChunk(chunk);
+        var orderedRequiredChunks = new List<Vector2Int>(requiredChunks);
+        orderedRequiredChunks.Sort(CompareChunkUpdatePriority);
+
+        foreach (var chunk in orderedRequiredChunks)
+            QueueChunkUpdate(chunk);
+
+        TrimProceduralCaches();
+    }
+
+    private void QueueChunkUpdate(Vector2Int chunk)
+    {
+        if (_chunkWorkHandles.ContainsKey(chunk))
+            return;
+
+        ProceduralWorkHandle handle = null;
+        handle = ProceduralWorkScheduler.Enqueue(StreamOrUpdateChunkRoutine(chunk, () => handle == null || handle.IsCancelled));
+        handle.Completed += () =>
+        {
+            if (_chunkWorkHandles.TryGetValue(chunk, out var currentHandle) && currentHandle == handle)
+                _chunkWorkHandles.Remove(chunk);
+        };
+        _chunkWorkHandles.Add(chunk, handle);
     }
 
     private HashSet<Vector2Int> GetRequiredChunks(Vector2Int center, int viewDistance)
@@ -60,26 +83,93 @@ public class ChunkStreamer : MonoBehaviour
         return result;
     }
 
-    private void StreamOrUpdateChunk(Vector2Int index)
+    private IEnumerator StreamOrUpdateChunkRoutine(Vector2Int index, System.Func<bool> isCanceled)
     {
+        if (isCanceled() || !IsChunkRequired(index))
+            yield break;
+
         if (!_chunks.TryGetValue(index, out var chunkData))
         {
             chunkData = new ChunkData(index, transform);
             chunkData.meshRenderer.sharedMaterials = GetBiomeMaterials();
             _chunks.Add(index, chunkData);
+
+            yield return null;
         }
 
-        ApplyChunkLod(chunkData);
+        var propsRoutine = SpawnPropsRoutine(chunkData, isCanceled);
+
+        while (propsRoutine.MoveNext())
+            yield return null;
+
+        var lodRoutine = ApplyChunkLodRoutine(chunkData, isCanceled);
+
+        while (lodRoutine.MoveNext())
+            yield return null;
     }
 
-    private void ApplyChunkLod(ChunkData chunkData)
+    private IEnumerator SpawnPropsRoutine(ChunkData chunkData, System.Func<bool> isCanceled)
+    {
+        if (chunkData.propsSpawned)
+            yield break;
+
+        chunkData.propsSpawned = true;
+        PropData[] props = null;
+        var propsRoutine = ChunkUtil.GetPropsByChunkIdRoutine(chunkData.index, value => props = value, isCanceled);
+
+        while (propsRoutine.MoveNext())
+            yield return null;
+
+        if (isCanceled() || props == null)
+            yield break;
+
+        for (var i = 0; i < props.Length; i++)
+        {
+            if (isCanceled())
+                yield break;
+
+            var prop = props[i];
+
+            if (prop.Prefab == null)
+                continue;
+
+            var height = ChunkUtil.GetTerrainHeightByWorldPoint(prop.position);
+            var position = new Vector3(prop.position.x, height, prop.position.y);
+
+            Instantiate(prop.Prefab, position, prop.Prefab.transform.rotation, chunkData.propsRoot);
+
+            yield return null;
+        }
+    }
+
+    private IEnumerator ApplyChunkLodRoutine(ChunkData chunkData, System.Func<bool> isCanceled)
     {
         var resolution = GetResolutionForChunk(chunkData.index);
 
         if (chunkData.currentResolution == resolution)
-            return;
+            yield break;
 
-        var mesh = chunkData.GetOrCreateMesh(resolution);
+        if (chunkData.TryGetMesh(resolution, out var cachedMesh))
+        {
+            ApplyChunkMesh(chunkData, cachedMesh, resolution);
+            yield break;
+        }
+
+        Mesh mesh = null;
+        var meshRoutine = ChunkUtil.CreateTerrainMeshByChunkIdRoutine(chunkData.index, resolution, value => mesh = value, isCanceled);
+
+        while (meshRoutine.MoveNext())
+            yield return null;
+
+        if (isCanceled() || mesh == null)
+            yield break;
+
+        chunkData.StoreMesh(resolution, mesh);
+        ApplyChunkMesh(chunkData, mesh, resolution);
+    }
+
+    private void ApplyChunkMesh(ChunkData chunkData, Mesh mesh, int resolution)
+    {
         chunkData.currentResolution = resolution;
         chunkData.meshFilter.sharedMesh = mesh;
 
@@ -91,6 +181,9 @@ public class ChunkStreamer : MonoBehaviour
 
     private void UnloadChunk(Vector2Int chunk)
     {
+        if (_chunkWorkHandles.Remove(chunk, out var handle))
+            handle.Cancel();
+
         if (!_chunks.Remove(chunk, out var chunkData))
             return;
 
@@ -105,6 +198,45 @@ public class ChunkStreamer : MonoBehaviour
         );
 
         return PlayerPrefs.GetTerrainLodResolution(distance);
+    }
+
+    private int CompareChunkUpdatePriority(Vector2Int first, Vector2Int second)
+    {
+        var firstDistance = GetChunkDistance(first);
+        var secondDistance = GetChunkDistance(second);
+
+        if (firstDistance != secondDistance)
+            return firstDistance.CompareTo(secondDistance);
+
+        var firstSqrDistance = (first - _currentChunk).sqrMagnitude;
+        var secondSqrDistance = (second - _currentChunk).sqrMagnitude;
+
+        return firstSqrDistance.CompareTo(secondSqrDistance);
+    }
+
+    private int GetChunkDistance(Vector2Int chunk)
+    {
+        return Mathf.Max(
+            Mathf.Abs(chunk.x - _currentChunk.x),
+            Mathf.Abs(chunk.y - _currentChunk.y)
+        );
+    }
+
+    private bool IsChunkRequired(Vector2Int chunk)
+    {
+        if (!IsChunkInsideWorld(chunk))
+            return false;
+
+        var viewDistance = Mathf.Max(0, PlayerPrefs.ViewDistance);
+
+        return Mathf.Abs(chunk.x - _currentChunk.x) <= viewDistance &&
+               Mathf.Abs(chunk.y - _currentChunk.y) <= viewDistance;
+    }
+
+    private void TrimProceduralCaches()
+    {
+        var cacheDistance = Mathf.Max(0, PlayerPrefs.ViewDistance) + Mathf.Max(2, _cacheExtraChunkMargin);
+        ChunkUtil.TrimCachesAround(_currentChunk, cacheDistance);
     }
 
     private Material[] GetBiomeMaterials()

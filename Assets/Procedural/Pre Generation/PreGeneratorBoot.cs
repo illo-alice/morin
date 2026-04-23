@@ -32,8 +32,27 @@ public class PreGeneratorBoot : MonoBehaviour, IProgressBootable
         for (var x = 0; x < dimension; x++)
         for (var y = 0; y < dimension; y++)
         {
-            data.buildings.AddRange(BuildingUtil.GetBuildingsByChunkId(x, y));
-            data.structures.AddRange(StructureUtil.GetStructuresByChunkId(x, y));
+            var chunkId = new Vector2Int(x, y);
+            var props = ChunkUtil.GetPropsByChunkId(chunkId);
+
+            if (props != null)
+            {
+                var buildingIndex = 0;
+
+                for (var propIndex = 0; propIndex < props.Length; propIndex++)
+                {
+                    var prop = props[propIndex];
+
+                    if (prop.PropType == PropType.Building)
+                    {
+                        data.buildings.Add(BuildingUtil.CreateBuildingData(x, y, buildingIndex, prop));
+                        buildingIndex++;
+                    }
+
+                    if (PropTypeUtil.IsGoalStructureType(prop.PropType))
+                        data.structures.Add(StructureUtil.CreateStructureData(prop));
+                }
+            }
 
             processedChunks++;
             var progress = new PreGenerationProgress(

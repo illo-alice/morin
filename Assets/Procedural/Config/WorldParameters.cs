@@ -35,6 +35,7 @@ public static class WorldParameters
     public static void Initialize(WorldConfig config)
     {
         _config = config;
+        ChunkUtil.ClearCaches();
     }
 
     public static MobLevelChance[] GetBuildingMobLevelChances(Zone zone)

@@ -1,7 +1,7 @@
 public class PlayerPrefs
 {
-    public static int ViewDistance { get; set; } = 10;
-    public static int[] TerrainLodResolutions { get; set; } = { 32, 16, 8 };
+    public static int ViewDistance { get; set; } = 2;
+    public static int[] TerrainLodResolutions { get; set; } = { 64, 32, 16 };
 
     public static int GetTerrainLodResolution(int chunkDistance)
     {

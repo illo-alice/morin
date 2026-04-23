@@ -22,7 +22,7 @@ public static class StructureUtil
         return result;
     }
 
-    private static StructureData CreateStructureData(PropData prop)
+    public static StructureData CreateStructureData(PropData prop)
     {
         return new StructureData
         {
