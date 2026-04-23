@@ -30,7 +30,7 @@ public class ChunkStreamer : MonoBehaviour
 
     private void UpdateChunks()
     {
-        var requiredChunks = GetRequiredChunks(_currentChunk, PlayerPrefs.ViewDistance);
+        var requiredChunks = GetRequiredChunks(_currentChunk, WorldParameters.ViewDistance);
         var chunksToUnload = new List<Vector2Int>();
 
         foreach (var chunk in _chunks.Keys)
@@ -197,7 +197,7 @@ public class ChunkStreamer : MonoBehaviour
             Mathf.Abs(chunk.y - _currentChunk.y)
         );
 
-        return PlayerPrefs.GetTerrainLodResolution(distance);
+        return WorldParameters.GetTerrainLodResolution(distance);
     }
 
     private int CompareChunkUpdatePriority(Vector2Int first, Vector2Int second)
@@ -227,7 +227,7 @@ public class ChunkStreamer : MonoBehaviour
         if (!IsChunkInsideWorld(chunk))
             return false;
 
-        var viewDistance = Mathf.Max(0, PlayerPrefs.ViewDistance);
+        var viewDistance = Mathf.Max(0, WorldParameters.ViewDistance);
 
         return Mathf.Abs(chunk.x - _currentChunk.x) <= viewDistance &&
                Mathf.Abs(chunk.y - _currentChunk.y) <= viewDistance;
@@ -235,7 +235,7 @@ public class ChunkStreamer : MonoBehaviour
 
     private void TrimProceduralCaches()
     {
-        var cacheDistance = Mathf.Max(0, PlayerPrefs.ViewDistance) + Mathf.Max(2, _cacheExtraChunkMargin);
+        var cacheDistance = Mathf.Max(0, WorldParameters.ViewDistance) + Mathf.Max(2, _cacheExtraChunkMargin);
         ChunkUtil.TrimCachesAround(_currentChunk, cacheDistance);
     }
 

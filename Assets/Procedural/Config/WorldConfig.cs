@@ -7,6 +7,8 @@ public class WorldConfig : ScriptableObject
     [SerializeField] private int _seed = 123;
     [SerializeField] private int _chunkSize = 64;
     [SerializeField] private int _worldDimension = 10;
+    [SerializeField] private int _viewDistance = 2;
+    [SerializeField] private int[] _terrainLodResolutions = { 64, 64, 16 };
     [SerializeField] private int _biomeRegionSizeInChunks = 4;
     [SerializeField] private int _biomeVoronoiSearchRadius = 2;
     [SerializeField] private int _buildingEnergyCountMin = 1;
@@ -60,6 +62,7 @@ public class WorldConfig : ScriptableObject
     public int Seed => _seed;
     public int ChunkSize => Mathf.Max(1, _chunkSize);
     public int WorldDimension => Mathf.Max(1, _worldDimension);
+    public int ViewDistance => Mathf.Max(0, _viewDistance);
     public int BiomeRegionSizeInChunks => Mathf.Max(1, _biomeRegionSizeInChunks);
     public int BiomeVoronoiSearchRadius => Mathf.Max(1, _biomeVoronoiSearchRadius);
     public int BuildingEnergyCountMin => _buildingEnergyCountMin;
@@ -79,6 +82,15 @@ public class WorldConfig : ScriptableObject
     public EnergyVector CageEnergyCostPerSpiritSecondMin => _cageEnergyCostPerSpiritSecondMin;
     public EnergyVector CageEnergyCostPerSpiritSecondMax => _cageEnergyCostPerSpiritSecondMax;
     public Props Props => _props;
+
+    public int GetTerrainLodResolution(int chunkDistance)
+    {
+        if (_terrainLodResolutions == null || _terrainLodResolutions.Length == 0)
+            return 16;
+
+        var index = Mathf.Clamp(chunkDistance, 0, _terrainLodResolutions.Length - 1);
+        return Mathf.Max(1, _terrainLodResolutions[index]);
+    }
 
     public MobLevelChance[] GetBuildingMobLevelChances(Zone zone)
     {

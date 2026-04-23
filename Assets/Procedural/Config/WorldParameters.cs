@@ -10,6 +10,7 @@ public static class WorldParameters
     public static int Seed => RequireConfig().Seed;
     public static int ChunkSize => RequireConfig().ChunkSize;
     public static int WorldDimension => RequireConfig().WorldDimension;
+    public static int ViewDistance => RequireConfig().ViewDistance;
     public static int BiomeRegionSizeInChunks => RequireConfig().BiomeRegionSizeInChunks;
     public static int BiomeVoronoiSearchRadius => RequireConfig().BiomeVoronoiSearchRadius;
     public static int BuildingEnergyCountMin => RequireConfig().BuildingEnergyCountMin;
@@ -36,6 +37,11 @@ public static class WorldParameters
     {
         _config = config;
         ChunkUtil.ClearCaches();
+    }
+
+    public static int GetTerrainLodResolution(int chunkDistance)
+    {
+        return RequireConfig().GetTerrainLodResolution(chunkDistance);
     }
 
     public static MobLevelChance[] GetBuildingMobLevelChances(Zone zone)
