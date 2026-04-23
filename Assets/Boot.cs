@@ -8,7 +8,7 @@ public class Boot : MonoBehaviour
 {
     public readonly UnityEvent<BootProgress> OnProgressChanged = new();
     public readonly UnityEvent OnBootFinished = new();
-
+    public bool Finished { get; private set; }
     private List<IBootable> _bootables;
 
     private void Awake()
@@ -58,6 +58,7 @@ public class Boot : MonoBehaviour
             yield return null;
         }
 
+        Finished = true;
         OnBootFinished.Invoke();
     }
 }

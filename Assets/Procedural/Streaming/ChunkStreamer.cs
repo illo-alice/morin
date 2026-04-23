@@ -1,9 +1,12 @@
+using System;
 using System.Collections.Generic;
 using System.Collections;
 using UnityEngine;
 
-public class ChunkStreamer : MonoBehaviour
+public class ChunkStreamer : MonoBehaviour, IProgressBootable
 {
+    [SerializeField] private int _bootSequenceNumber = 2;
+    [SerializeField] private Boot _boot;
     [SerializeField] private Transform _player;
     [SerializeField] private Material[] _biomeMaterials;
     [SerializeField] private bool _useMeshColliders = true;
@@ -13,9 +16,16 @@ public class ChunkStreamer : MonoBehaviour
     private readonly Dictionary<Vector2Int, ProceduralWorkHandle> _chunkWorkHandles = new();
     private Vector2Int _currentChunk = new(-1, -1);
 
+    public void SetPlayer(Transform transform)
+    {
+        _player = transform;
+        
+        UpdateChunks();
+    }
+    
     public void Update()
     {
-        if (_player == null || !WorldParameters.IsInitialized)
+        if (!_boot.Finished || _player == null || !WorldParameters.IsInitialized)
             return;
 
         var playerPoint = new Vector2(_player.position.x, _player.position.z);
@@ -258,5 +268,48 @@ public class ChunkStreamer : MonoBehaviour
                chunk.y >= 0 &&
                chunk.x < WorldParameters.WorldDimension &&
                chunk.y < WorldParameters.WorldDimension;
+    }
+
+    public int BootSequenceNumber => _bootSequenceNumber;
+    public void Boot()
+    {
+        StartCoroutine(BootRoutine(null));
+    }
+
+    public IEnumerator BootRoutine(Action<BootProgress> onProgress)
+    {
+        if (!WorldParameters.IsInitialized)
+        {
+            onProgress?.Invoke(new BootProgress(1f, "Chunk generation skipped"));
+            yield break;
+        }
+
+        var bootChunk = GetBootChunkIndex();
+        _currentChunk = bootChunk;
+
+        onProgress?.Invoke(new BootProgress(0f, $"Preparing chunk {bootChunk.x}:{bootChunk.y}"));
+        yield return null;
+
+        var chunkRoutine = StreamOrUpdateChunkRoutine(bootChunk, () => false);
+
+        onProgress?.Invoke(new BootProgress(0.25f, $"Generating chunk {bootChunk.x}:{bootChunk.y}"));
+
+        while (chunkRoutine.MoveNext())
+            yield return null;
+
+        if (!_chunks.TryGetValue(bootChunk, out var chunkData) || chunkData.meshFilter.sharedMesh == null)
+        {
+            Debug.LogError($"{nameof(ChunkStreamer)} failed to generate boot chunk {bootChunk.x}:{bootChunk.y}.", this);
+            onProgress?.Invoke(new BootProgress(1f, "Chunk generation failed"));
+            yield break;
+        }
+
+        onProgress?.Invoke(new BootProgress(1f, $"Chunk {bootChunk.x}:{bootChunk.y} ready"));
+        yield return null;
+    }
+
+    private Vector2Int GetBootChunkIndex()
+    {
+        return WorldParameters.CentralChunk;
     }
 }

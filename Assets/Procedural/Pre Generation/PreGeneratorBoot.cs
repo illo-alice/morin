@@ -5,7 +5,9 @@ using UnityEngine.Events;
 
 public class PreGeneratorBoot : MonoBehaviour, IProgressBootable
 {
-    public int BootSequenceNumber => 1;
+    [SerializeField] private int _bootSequenceNumber = 1;
+
+    public int BootSequenceNumber => _bootSequenceNumber;
 
     public readonly UnityEvent<PreGeneratorData> OnDataReady = new();
     public readonly UnityEvent<PreGenerationProgress> OnProgressChanged = new();
@@ -68,14 +70,6 @@ public class PreGeneratorBoot : MonoBehaviour, IProgressBootable
 
         currentData = data;
         OnDataReady.Invoke(data);
-        
-        Debug.Log("Start Waiting To Clear Data");
-        
-        yield return new WaitForSeconds(10f);
-
-        EndPreGeneration();
-        
-        Debug.Log("Data Cleared");
     }
     
     public void EndPreGeneration()

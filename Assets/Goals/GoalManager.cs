@@ -1,9 +1,11 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class GoalManager : MonoBehaviour
+public class GoalManager : MonoBehaviour, IProgressBootable
 {
+    [SerializeField] private int _bootSequenceNumber = 2;
     [SerializeField] private PreGeneratorBoot _preGenerator;
     [SerializeField] private List<GoalDefinition> _goalDefinitions = new();
     [SerializeField, Min(0)] private int _goalsCount = 3;
@@ -14,12 +16,39 @@ public class GoalManager : MonoBehaviour
 
     public IReadOnlyList<IGoal> Goals => _goals;
 
-    public void Awake()
+    public int BootSequenceNumber => _bootSequenceNumber;
+
+    public void Boot()
     {
+        GenerateGoals(_preGenerator != null ? _preGenerator.currentData : null);
+    }
+
+    public IEnumerator BootRoutine(Action<BootProgress> onProgress)
+    {
+        onProgress?.Invoke(new BootProgress(0f, "Preparing goal generation"));
+        yield return null;
+
+        if (_preGenerator == null)
+        {
+            Debug.LogWarning($"{nameof(GoalManager)} requires a reference to {nameof(PreGeneratorBoot)}.");
+            onProgress?.Invoke(new BootProgress(1f, "Goal generation skipped"));
+            yield break;
+        }
+
         if (_preGenerator.currentData == null)
-            _preGenerator.OnDataReady.AddListener(GenerateGoals);
-        else
-            GenerateGoals(_preGenerator.currentData);
+        {
+            Debug.LogWarning($"{nameof(GoalManager)} did not receive pre-generated world data in time.");
+            onProgress?.Invoke(new BootProgress(1f, "Goal generation skipped"));
+            yield break;
+        }
+
+        onProgress?.Invoke(new BootProgress(0.25f, "Generating goals"));
+        yield return null;
+
+        GenerateGoals(_preGenerator.currentData);
+
+        onProgress?.Invoke(new BootProgress(1f, $"Generated {_goals.Count} goals"));
+        yield return null;
     }
 
     private void GenerateGoals(PreGeneratorData data)

@@ -48,7 +48,6 @@ public class FirstPersonPlayerController : MonoBehaviour
     private Vector3 _cameraMotionVelocity;
     private Vector3 _cameraBaseLocalPosition;
     private Vector3 _standingCameraLocalPosition;
-    private Vector3 _wallNormal;
     private float _verticalVelocity;
     private float _cameraRoll;
     private float _cameraRollVelocity;
@@ -62,8 +61,11 @@ public class FirstPersonPlayerController : MonoBehaviour
     private float _sprintBlend;
     private float _stamina;
     private float _lastStaminaUseTime;
-    private bool _hasWallContact;
     private bool _staminaWasDepleted;
+    private Vector2 _moveInput;
+    private bool _jumpStartedThisFrame;
+    private bool _isSprinting;
+    private bool _isCrouching;
 
     private InputSystem_Actions.PlayerActions PlayerActions => _inputActions.Player;
     public float CurrentStamina => _stamina;
@@ -71,6 +73,16 @@ public class FirstPersonPlayerController : MonoBehaviour
     public bool IsStaminaDepleted => _staminaWasDepleted;
     public UnityEvent StaminaDepleted => _staminaDepleted;
     public UnityEvent StaminaRecovered => _staminaRecovered;
+    public Vector2 MoveInput => _moveInput;
+    public bool IsGrounded => _characterController != null && _characterController.isGrounded;
+    public bool JumpStartedThisFrame => _jumpStartedThisFrame;
+    public bool IsSprintingNow => _isSprinting;
+    public bool IsCrouchingNow => _isCrouching;
+    public float SprintBlend => _sprintBlend;
+    public Vector3 Velocity => _characterController != null ? _characterController.velocity : Vector3.zero;
+    public float VerticalVelocity => _verticalVelocity;
+    public float WalkSpeed => _walkSpeed;
+    public float SprintSpeed => _sprintSpeed;
 
     private void Awake()
     {
@@ -175,18 +187,22 @@ public class FirstPersonPlayerController : MonoBehaviour
     {
         var moveInput = PlayerActions.Move.ReadValue<Vector2>();
         moveInput = Vector2.ClampMagnitude(moveInput, 1f);
+        _moveInput = moveInput;
+        _jumpStartedThisFrame = false;
 
         var wishDirection = transform.forward * moveInput.y + transform.right * moveInput.x;
         var grounded = _characterController.isGrounded;
         var crouching = IsCrouching();
+        _isCrouching = crouching;
         var sprinting = UpdateStamina(IsSprinting(moveInput, crouching));
+        _isSprinting = sprinting;
         UpdateSprintBlend(sprinting);
         var speed = GetMoveSpeed(sprinting, crouching);
         var targetVelocity = wishDirection * Mathf.Max(0f, speed);
         var acceleration = grounded ? _acceleration : _airAcceleration;
 
         ApplyCrouch(crouching);
-        _hasWallContact = false;
+        UpdateCharacterControllerSettings(grounded);
 
         _horizontalVelocity = Vector3.MoveTowards(
             _horizontalVelocity,
@@ -198,23 +214,18 @@ public class FirstPersonPlayerController : MonoBehaviour
             _verticalVelocity = -2f;
 
         if (grounded && !crouching && PlayerActions.Jump.WasPressedThisFrame())
+        {
             _verticalVelocity = Mathf.Sqrt(Mathf.Max(0f, _jumpHeight) * -2f * _gravity);
+            _jumpStartedThisFrame = true;
+        }
 
         _verticalVelocity += _gravity * Time.deltaTime;
 
-        var moveHorizontalVelocity = _horizontalVelocity;
-
-        if (_hasWallContact)
-            moveHorizontalVelocity = Vector3.ProjectOnPlane(moveHorizontalVelocity, _wallNormal);
-
-        var velocity = moveHorizontalVelocity + Vector3.up * _verticalVelocity;
+        var velocity = _horizontalVelocity + Vector3.up * _verticalVelocity;
         var collisionFlags = _characterController.Move(velocity * Time.deltaTime);
 
         if ((collisionFlags & CollisionFlags.Above) != 0 && _verticalVelocity > 0f)
             _verticalVelocity = 0f;
-
-        if ((collisionFlags & CollisionFlags.Sides) != 0 && _hasWallContact)
-            _horizontalVelocity = Vector3.ProjectOnPlane(_horizontalVelocity, _wallNormal);
     }
 
     private void ApplyCameraMotion()
@@ -249,15 +260,6 @@ public class FirstPersonPlayerController : MonoBehaviour
             0f
         ) * _bobBlend;
 
-        var targetPosition = _cameraBaseLocalPosition + idleOffset + bobOffset;
-
-        _cameraPivot.localPosition = Vector3.SmoothDamp(
-            _cameraPivot.localPosition,
-            targetPosition,
-            ref _cameraMotionVelocity,
-            Mathf.Max(0.001f, _cameraMotionSmoothTime)
-        );
-
         var bobRoll = Mathf.Sin(_bobTime) * bobAmount * 18f * _bobBlend;
         var targetRoll = Mathf.Sin(idleTime * 0.6f) * idleAmount * 8f + bobRoll;
         _cameraRoll = Mathf.SmoothDampAngle(
@@ -265,6 +267,13 @@ public class FirstPersonPlayerController : MonoBehaviour
             targetRoll,
             ref _cameraRollVelocity,
             Mathf.Max(0.001f, _cameraRollSmoothTime)
+        );
+        var targetLocalPosition = _cameraBaseLocalPosition + idleOffset + bobOffset;
+        _cameraPivot.localPosition = Vector3.SmoothDamp(
+            _cameraPivot.localPosition,
+            targetLocalPosition,
+            ref _cameraMotionVelocity,
+            Mathf.Max(0.001f, _cameraMotionSmoothTime)
         );
         _cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, -_cameraRoll);
     }
@@ -299,8 +308,7 @@ public class FirstPersonPlayerController : MonoBehaviour
 
     private bool IsCrouching()
     {
-        return PlayerActions.Crouch.IsPressed() ||
-               Keyboard.current != null && Keyboard.current.leftCtrlKey.isPressed;
+        return PlayerActions.Crouch.IsPressed();
     }
 
     private float GetMoveSpeed(bool sprinting, bool crouching)
@@ -356,8 +364,15 @@ public class FirstPersonPlayerController : MonoBehaviour
     {
         _standingControllerHeight = _characterController.height > 0f ? _characterController.height : _standingHeight;
         _standingControllerCenter = _characterController.center;
+    }
+
+    private void UpdateCharacterControllerSettings(bool grounded)
+    {
         _characterController.stepOffset = Mathf.Max(0f, _stepOffset);
         _characterController.slopeLimit = Mathf.Clamp(_slopeLimit, 0f, 90f);
+
+        if (!grounded)
+            _characterController.stepOffset = 0f;
     }
 
     private void ApplyCrouch(bool crouching)
@@ -390,20 +405,6 @@ public class FirstPersonPlayerController : MonoBehaviour
                 _standingCameraLocalPosition.z
             );
         }
-    }
-
-    private void OnControllerColliderHit(ControllerColliderHit hit)
-    {
-        if (hit.normal.y > 0.2f)
-            return;
-
-        var planarNormal = new Vector3(hit.normal.x, 0f, hit.normal.z);
-
-        if (planarNormal.sqrMagnitude <= 0.0001f)
-            return;
-
-        _hasWallContact = true;
-        _wallNormal = planarNormal.normalized;
     }
 
     private static float NormalizeAngle(float angle)
