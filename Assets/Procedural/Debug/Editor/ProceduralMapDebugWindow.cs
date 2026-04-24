@@ -115,7 +115,7 @@ public class ProceduralMapDebugWindow : EditorWindow
     private void DrawBackground(int textureSize, int worldSize)
     {
         var regionIds = _drawRegions ? BuildRegionIdMap(textureSize, worldSize) : null;
-        _regionCount = _drawRegions ? CountRegions(regionIds, textureSize) : CountGeneratedRegions();
+        _regionCount = CountGeneratedRegions();
 
         for (var x = 0; x < textureSize; x++)
         for (var y = 0; y < textureSize; y++)
@@ -143,21 +143,9 @@ public class ProceduralMapDebugWindow : EditorWindow
         return regionIds;
     }
 
-    private int CountRegions(int[,] regionIds, int textureSize)
-    {
-        var ids = new HashSet<int>();
-
-        for (var x = 0; x < textureSize; x++)
-        for (var y = 0; y < textureSize; y++)
-            ids.Add(regionIds[x, y]);
-
-        return ids.Count;
-    }
-
     private int CountGeneratedRegions()
     {
-        var sampleStep = Mathf.Max(1, WorldParameters.ChunkSize / 4);
-        return BiomeUtil.GetBiomeRegions(sampleStep).Count;
+        return BiomeUtil.GetVisibleBiomeRegionCount();
     }
 
     private void DrawChunkGrid(int textureSize)

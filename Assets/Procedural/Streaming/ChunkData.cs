@@ -11,6 +11,7 @@ public sealed class ChunkData
     public readonly MeshRenderer meshRenderer;
     public readonly MeshCollider meshCollider;
     public readonly Transform propsRoot;
+    public readonly Transform worldObjectsRoot;
 
     public int currentResolution = -1;
     public bool propsSpawned;
@@ -31,6 +32,10 @@ public sealed class ChunkData
         var propsObject = new GameObject("Props");
         propsObject.transform.SetParent(gameObject.transform, false);
         propsRoot = propsObject.transform;
+
+        var worldObjectsObject = new GameObject("World Objects");
+        worldObjectsObject.transform.SetParent(gameObject.transform, false);
+        worldObjectsRoot = worldObjectsObject.transform;
     }
 
     public Mesh GetOrCreateMesh(int resolution)
@@ -63,6 +68,9 @@ public sealed class ChunkData
 
     public void Destroy()
     {
+        PersistentWorldObjectUtility.UnregisterLoadedChunkRoot(index, worldObjectsRoot);
+        ProceduralPropDeltaUtility.SaveAllUnder(propsRoot);
+
         foreach (var mesh in _meshesByResolution.Values)
             Object.Destroy(mesh);
 

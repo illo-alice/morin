@@ -15,11 +15,8 @@ MonoBehaviour:
   _seed: 123
   _chunkSize: 64
   _worldDimension: 10
-  _viewDistance: 2
-  _terrainLodResolutions:
-  - 64
-  - 64
-  - 16
+  _viewDistance: 10
+  _terrainLodResolutions: 400000004000000010000000
   _biomeRegionSizeInChunks: 4
   _biomeVoronoiSearchRadius: 2
   _buildingEnergyCountMin: 1

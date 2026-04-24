@@ -103,6 +103,7 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
             chunkData = new ChunkData(index, transform);
             chunkData.meshRenderer.sharedMaterials = GetBiomeMaterials();
             _chunks.Add(index, chunkData);
+            PersistentWorldObjectUtility.RegisterLoadedChunkRoot(index, chunkData.worldObjectsRoot);
 
             yield return null;
         }
@@ -145,16 +146,19 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
 
             var height = ChunkUtil.GetTerrainHeightByWorldPoint(prop.position);
             var position = new Vector3(prop.position.x, height, prop.position.y);
-            var yRotation = RandomUtil.Value01(
-                WorldParameters.Seed,
-                chunkData.index.x,
-                chunkData.index.y,
-                prop.stableId,
-                7001
-            ) * 360f;
+            var yRotation = prop.PropType == PropType.Building
+                ? 0f
+                : RandomUtil.Value01(
+                    WorldParameters.Seed,
+                    chunkData.index.x,
+                    chunkData.index.y,
+                    prop.stableId,
+                    7001
+                ) * 360f;
             var rotation = prop.Prefab.transform.rotation * Quaternion.Euler(0f, yRotation, 0f);
 
-            Instantiate(prop.Prefab, position, rotation, chunkData.propsRoot);
+            var instance = Instantiate(prop.Prefab, position, rotation, chunkData.propsRoot);
+            ProceduralPropDeltaUtility.InitializePropInstance(instance, chunkData.index, prop.stableId);
 
             yield return null;
         }

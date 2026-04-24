@@ -4,6 +4,8 @@ using UnityEngine;
 
 public static class BiomeUtil
 {
+    private const float ClipEpsilon = 0.0001f;
+
     public static BiomeType GetBiomeByPoint(Vector2 point)
     {
         return GetBiomeSiteByPoint(point).biomeType;
@@ -17,6 +19,11 @@ public static class BiomeUtil
     public static Dictionary<int, Region> GetBiomeRegions()
     {
         return GetBiomeRegions(1);
+    }
+
+    public static int GetVisibleBiomeRegionCount()
+    {
+        return GetVisibleBiomeRegionIds().Count;
     }
 
     public static Dictionary<int, Region> GetBiomeRegions(int step)
@@ -39,6 +46,21 @@ public static class BiomeUtil
         }
 
         return regions;
+    }
+
+    private static HashSet<int> GetVisibleBiomeRegionIds()
+    {
+        var sites = GetCandidateBiomeSitesForWorld();
+        var result = new HashSet<int>();
+        var worldSize = WorldParameters.WorldSize;
+
+        for (var i = 0; i < sites.Count; i++)
+        {
+            if (DoesVoronoiCellOverlapWorld(sites[i], sites, worldSize))
+                result.Add(sites[i].id);
+        }
+
+        return result;
     }
 
     private static bool IsRegionBoundaryPoint(int x, int y, int regionId, int worldSize, int step)
@@ -75,6 +97,98 @@ public static class BiomeUtil
         }
 
         return bestSite;
+    }
+
+    private static List<BiomeSite> GetCandidateBiomeSitesForWorld()
+    {
+        var result = new List<BiomeSite>();
+        var cellSize = GetRegionSize();
+        var searchRadius = Mathf.Max(1, WorldParameters.BiomeVoronoiSearchRadius);
+        var worldSize = WorldParameters.WorldSize;
+        var minCell = Mathf.FloorToInt(0f / cellSize) - searchRadius;
+        var maxCell = Mathf.FloorToInt(worldSize / (float)cellSize) + searchRadius;
+
+        for (var x = minCell; x <= maxCell; x++)
+        for (var y = minCell; y <= maxCell; y++)
+            result.Add(GetBiomeSite(x, y, cellSize));
+
+        return result;
+    }
+
+    private static bool DoesVoronoiCellOverlapWorld(BiomeSite site, IReadOnlyList<BiomeSite> sites, int worldSize)
+    {
+        var polygon = new List<Vector2>
+        {
+            new(0f, 0f),
+            new(worldSize, 0f),
+            new(worldSize, worldSize),
+            new(0f, worldSize),
+        };
+
+        for (var i = 0; i < sites.Count; i++)
+        {
+            var other = sites[i];
+
+            if (other.id == site.id)
+                continue;
+
+            ClipPolygonToCloserSite(polygon, site, other);
+
+            if (polygon.Count == 0)
+                return false;
+        }
+
+        return polygon.Count > 0;
+    }
+
+    private static void ClipPolygonToCloserSite(List<Vector2> polygon, BiomeSite site, BiomeSite other)
+    {
+        if (polygon.Count == 0)
+            return;
+
+        var input = new List<Vector2>(polygon);
+        polygon.Clear();
+
+        for (var i = 0; i < input.Count; i++)
+        {
+            var current = input[i];
+            var next = input[(i + 1) % input.Count];
+            var currentInside = IsCloserToSite(current, site, other);
+            var nextInside = IsCloserToSite(next, site, other);
+
+            if (currentInside && nextInside)
+            {
+                polygon.Add(next);
+            }
+            else if (currentInside && !nextInside)
+            {
+                polygon.Add(GetBisectorIntersection(current, next, site, other));
+            }
+            else if (!currentInside && nextInside)
+            {
+                polygon.Add(GetBisectorIntersection(current, next, site, other));
+                polygon.Add(next);
+            }
+        }
+    }
+
+    private static bool IsCloserToSite(Vector2 point, BiomeSite site, BiomeSite other)
+    {
+        return (point - site.position).sqrMagnitude <= (point - other.position).sqrMagnitude + ClipEpsilon;
+    }
+
+    private static Vector2 GetBisectorIntersection(Vector2 from, Vector2 to, BiomeSite site, BiomeSite other)
+    {
+        var direction = to - from;
+        var normal = other.position - site.position;
+        var limit = (other.position.sqrMagnitude - site.position.sqrMagnitude) * 0.5f;
+        var denominator = Vector2.Dot(normal, direction);
+
+        if (Mathf.Abs(denominator) <= Mathf.Epsilon)
+            return from;
+
+        var t = (limit - Vector2.Dot(normal, from)) / denominator;
+        return from + direction * Mathf.Clamp01(t);
     }
 
     private static BiomeSite GetBiomeSite(int cellX, int cellY, float cellSize)

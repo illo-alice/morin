@@ -8,16 +8,27 @@ public static class RandomUtil
     {
         unchecked
         {
-            var hash = 17;
+            var hash = 0x9E3779B1u + (uint)(values != null ? values.Length : 0) * 0x85EBCA77u;
 
-            for (var i = 0; i < values.Length; i++)
-                hash = hash * 31 + values[i];
+            if (values != null)
+            {
+                for (var i = 0; i < values.Length; i++)
+                {
+                    var value = (uint)values[i] * 0xC2B2AE3Du;
+                    value = RotateLeft(value, 17) * 0x27D4EB2Fu;
 
-            hash ^= hash << 13;
-            hash ^= hash >> 17;
-            hash ^= hash << 5;
+                    hash ^= value;
+                    hash = RotateLeft(hash, 17) * 0x9E3779B1u + 0x85EBCA77u;
+                }
+            }
 
-            return hash;
+            hash ^= hash >> 15;
+            hash *= 0x85EBCA77u;
+            hash ^= hash >> 13;
+            hash *= 0xC2B2AE3Du;
+            hash ^= hash >> 16;
+
+            return (int)hash;
         }
     }
 
@@ -25,8 +36,8 @@ public static class RandomUtil
     {
         unchecked
         {
-            var hash = Hash(values);
-            return (hash & 0x7fffffff) / (float)int.MaxValue;
+            var hash = (uint)Hash(values);
+            return (float)(hash / ((double)uint.MaxValue + 1d));
         }
     }
 
@@ -35,10 +46,15 @@ public static class RandomUtil
         if (maxExclusive <= minInclusive)
             return minInclusive;
 
-        var hash = Hash(values) & 0x7fffffff;
+        var hash = (uint)Hash(values);
         var range = maxExclusive - minInclusive;
 
-        return minInclusive + hash % range;
+        return minInclusive + (int)(hash % (uint)range);
+    }
+
+    private static uint RotateLeft(uint value, int count)
+    {
+        return (value << count) | (value >> (32 - count));
     }
 
     public static IEnumerable<T> Mixed<T>(this IEnumerable<T> source, int salt = 0)

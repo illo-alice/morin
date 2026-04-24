@@ -14,6 +14,7 @@ public class ChunkUtil
     private static readonly Dictionary<Vector2Int, List<PropCandidate>> PropCandidatesByChunkIdCache = new();
     private static readonly Dictionary<Vector2Int, PropData[]> TerrainPlatformPropsByChunkIdCache = new();
     private static readonly Dictionary<Vector2Int, TerrainPlatform[]> TerrainPlatformsByChunkIdCache = new();
+    private static readonly HashSet<long> LoggedCandidateStableIdTieKeys = new();
 
     private static readonly Vector2Int[] NeighborOffsets =
     {
@@ -34,6 +35,7 @@ public class ChunkUtil
         PropCandidatesByChunkIdCache.Clear();
         TerrainPlatformPropsByChunkIdCache.Clear();
         TerrainPlatformsByChunkIdCache.Clear();
+        LoggedCandidateStableIdTieKeys.Clear();
     }
 
     public static void TrimCachesAround(Vector2Int center, int maxChunkDistance)
@@ -328,6 +330,9 @@ public class ChunkUtil
                 priority = priority,
                 propType = propData.PropType,
                 chunkId = chunkId,
+                cellX = cellX,
+                cellY = cellY,
+                propIndex = propIndex,
                 stableId = RandomUtil.Hash(chunkSeed, cellX, cellY, propIndex, 4)
             });
         }
@@ -385,6 +390,9 @@ public class ChunkUtil
                         priority = priority,
                         propType = propData.PropType,
                         chunkId = chunkId,
+                        cellX = cellX,
+                        cellY = cellY,
+                        propIndex = propIndex,
                         stableId = RandomUtil.Hash(chunkSeed, cellX, cellY, propIndex, 4)
                     });
                 }
@@ -433,7 +441,70 @@ public class ChunkUtil
         if (first.priority != second.priority)
             return second.priority.CompareTo(first.priority);
 
-        return second.stableId.CompareTo(first.stableId);
+        if (first.stableId != second.stableId)
+            return second.stableId.CompareTo(first.stableId);
+
+        LogStableIdTie(first, second);
+
+        if (first.chunkId.x != second.chunkId.x)
+            return first.chunkId.x.CompareTo(second.chunkId.x);
+
+        if (first.chunkId.y != second.chunkId.y)
+            return first.chunkId.y.CompareTo(second.chunkId.y);
+
+        if (first.cellX != second.cellX)
+            return first.cellX.CompareTo(second.cellX);
+
+        if (first.cellY != second.cellY)
+            return first.cellY.CompareTo(second.cellY);
+
+        return first.propIndex.CompareTo(second.propIndex);
+    }
+
+    private static void LogStableIdTie(PropCandidate first, PropCandidate second)
+    {
+        if (IsSameCandidate(first, second))
+            return;
+
+        var key = GetCandidateTieLogKey(first, second);
+
+        if (!LoggedCandidateStableIdTieKeys.Add(key))
+            return;
+
+        Debug.LogWarning(
+            $"{nameof(ChunkUtil)} candidate stable id tie: " +
+            $"priority={first.priority}, stableId={first.stableId}, " +
+            $"first=(chunk={first.chunkId.x}:{first.chunkId.y}, cell={first.cellX}:{first.cellY}, propIndex={first.propIndex}, type={first.propType}, pos={first.position}), " +
+            $"second=(chunk={second.chunkId.x}:{second.chunkId.y}, cell={second.cellX}:{second.cellY}, propIndex={second.propIndex}, type={second.propType}, pos={second.position})."
+        );
+    }
+
+    private static bool IsSameCandidate(PropCandidate first, PropCandidate second)
+    {
+        return first.chunkId == second.chunkId &&
+               first.cellX == second.cellX &&
+               first.cellY == second.cellY &&
+               first.propIndex == second.propIndex;
+    }
+
+    private static long GetCandidateTieLogKey(PropCandidate first, PropCandidate second)
+    {
+        var firstKey = GetCandidateIdentityHash(first);
+        var secondKey = GetCandidateIdentityHash(second);
+
+        if (firstKey > secondKey)
+        {
+            var temp = firstKey;
+            firstKey = secondKey;
+            secondKey = temp;
+        }
+
+        return ((long)firstKey << 32) ^ (uint)secondKey;
+    }
+
+    private static int GetCandidateIdentityHash(PropCandidate candidate)
+    {
+        return RandomUtil.Hash(candidate.chunkId.x, candidate.chunkId.y, candidate.cellX, candidate.cellY, candidate.propIndex);
     }
 
     public static Vector2Int PointToChunkIndex(Vector2 point)
@@ -925,6 +996,9 @@ public struct PropCandidate
     public int priority;
     public PropType propType;
     public Vector2Int chunkId;
+    public int cellX;
+    public int cellY;
+    public int propIndex;
     public int stableId;
 }
 
