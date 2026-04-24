@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 59267155253951283}
   - component: {fileID: 3559768491571743708}
   - component: {fileID: 3637892459013578101}
-  - component: {fileID: 6803344119326501201}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -94,7 +93,8 @@ MonoBehaviour:
   _stepOffset: 0.3
   _slopeLimit: 45
   _mouseSensitivity: 0.08
-  _maxLookAngle: 88
+  _maxLookUpAngle: 88
+  _maxLookDownAngle: 88
   _idleSwayAmount: 0.035
   _idleSwaySpeed: 1.4
   _moveBobAmount: 0.055
@@ -113,25 +113,6 @@ MonoBehaviour:
   _staminaRecovered:
     m_PersistentCalls:
       m_Calls: []
---- !u!114 &6803344119326501201
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2823241973072791820}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4a40d2e4f49b4c9ab37b7b2873fca6b1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FirstPersonPlayerAnimatorHelper
-  _controller: {fileID: 3637892459013578101}
-  _animator: {fileID: 0}
-  _floatDampTime: 0.12
-  _moveThreshold: 0.1
-  _walkForwardValue: 1
-  _runForwardValue: 2
-  _walkBackwardValue: -1
 --- !u!1 &4703492271522531155
 GameObject:
   m_ObjectHideFlags: 0
@@ -437,6 +418,10 @@ PrefabInstance:
       propertyPath: m_Controller
       value: 
       objectReference: {fileID: 9100000, guid: c87a9192972e33d408d59a2cd747762c, type: 2}
+    - target: {fileID: 5866666021909216657, guid: 7fbc0c4218ad9104f9cac970065ec5bf, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 7202194240971829128, guid: 7fbc0c4218ad9104f9cac970065ec5bf, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -471,14 +456,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FirstPersonPlayerAnimatorHelper
   _controller: {fileID: 3637892459013578101}
-  _animator: {fileID: 0}
+  _animator: {fileID: 5553961033964779583}
   _floatDampTime: 0.12
   _moveThreshold: 0.1
-  _walkForwardValue: 1
-  _runForwardValue: 2
-  _walkBackwardValue: -1
+  _walkForwardValue: {x: 0, y: 1}
+  _runForwardValue: {x: 0, y: 2}
+  _walkBackwardValue: {x: 0, y: -1}
 --- !u!4 &2014110649212805701 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 7fbc0c4218ad9104f9cac970065ec5bf, type: 3}
+  m_PrefabInstance: {fileID: 2051732178170299822}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &5553961033964779583 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 7fbc0c4218ad9104f9cac970065ec5bf, type: 3}
   m_PrefabInstance: {fileID: 2051732178170299822}
   m_PrefabAsset: {fileID: 0}

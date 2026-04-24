@@ -26,7 +26,8 @@ public class FirstPersonPlayerController : MonoBehaviour
     [SerializeField] private float _stepOffset = 0.3f;
     [SerializeField] private float _slopeLimit = 45f;
     [SerializeField] private float _mouseSensitivity = 0.08f;
-    [SerializeField] private float _maxLookAngle = 88f;
+    [SerializeField] private float _maxLookUpAngle = 88f;
+    [SerializeField] private float _maxLookDownAngle = 88f;
     [SerializeField] private float _idleSwayAmount = 0.035f;
     [SerializeField] private float _idleSwaySpeed = 1.4f;
     [SerializeField] private float _moveBobAmount = 0.055f;
@@ -178,7 +179,7 @@ public class FirstPersonPlayerController : MonoBehaviour
 
         _yaw += lookInput.x * sensitivity;
         _pitch -= lookInput.y * sensitivity;
-        _pitch = Mathf.Clamp(_pitch, -_maxLookAngle, _maxLookAngle);
+        _pitch = Mathf.Clamp(_pitch, -GetMaxLookUpAngle(), GetMaxLookDownAngle());
 
         transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
     }
@@ -413,5 +414,15 @@ public class FirstPersonPlayerController : MonoBehaviour
             angle -= 360f;
 
         return angle;
+    }
+
+    private float GetMaxLookUpAngle()
+    {
+        return Mathf.Clamp(_maxLookUpAngle, 0f, 90f);
+    }
+
+    private float GetMaxLookDownAngle()
+    {
+        return Mathf.Clamp(_maxLookDownAngle, 0f, 90f);
     }
 }

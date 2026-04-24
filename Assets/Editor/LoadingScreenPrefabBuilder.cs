@@ -115,6 +115,9 @@ public static class LoadingScreenPrefabBuilder
 
         var fill = fillObject.AddComponent<Image>();
         fill.color = new Color(0.9f, 0.62f, 0.24f, 1f);
+        fill.type = Image.Type.Filled;
+        fill.fillMethod = Image.FillMethod.Horizontal;
+        fill.fillOrigin = (int)Image.OriginHorizontal.Left;
 
         var slider = sliderObject.AddComponent<Slider>();
         slider.minValue = 0f;
