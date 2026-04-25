@@ -1,5 +1,51 @@
 using System.Collections.Generic;
 using System.Linq;
+using System;
+using UnityEngine;
+
+[Serializable]
+public class GoalGenerationBiomeExclusion
+{
+    [SerializeField] private bool _excludePurpleBuildings;
+    [SerializeField] private bool _excludeYellowBuildings;
+    [SerializeField] private bool _excludeRedBuildings;
+
+    public bool ExcludePurpleBuildings => _excludePurpleBuildings;
+    public bool ExcludeYellowBuildings => _excludeYellowBuildings;
+    public bool ExcludeRedBuildings => _excludeRedBuildings;
+    public bool HasAnyExclusion => _excludePurpleBuildings || _excludeYellowBuildings || _excludeRedBuildings;
+
+    public bool IsExcluded(BiomeType biomeType)
+    {
+        switch (biomeType)
+        {
+            case BiomeType.Purple:
+                return _excludePurpleBuildings;
+            case BiomeType.Yellow:
+                return _excludeYellowBuildings;
+            case BiomeType.Red:
+                return _excludeRedBuildings;
+            default:
+                return false;
+        }
+    }
+
+    public void SetExcluded(BiomeType biomeType, bool excluded)
+    {
+        switch (biomeType)
+        {
+            case BiomeType.Purple:
+                _excludePurpleBuildings = excluded;
+                break;
+            case BiomeType.Yellow:
+                _excludeYellowBuildings = excluded;
+                break;
+            case BiomeType.Red:
+                _excludeRedBuildings = excluded;
+                break;
+        }
+    }
+}
 
 public class GoalGenerationContext
 {
@@ -20,14 +66,21 @@ public class GoalGenerationContext
     public int TotalAvailableSpirits => _availableSpiritsByType.Values.Sum();
     public float TotalAvailableEnergy => _availableEnergyByType.Values.Sum();
 
-    private GoalGenerationContext()
+    private GoalGenerationContext(PreGeneratorData data)
     {
-        _regionNeighborsByRegion = RegionGraphUtil.BuildRegionNeighbors();
+        _regionNeighborsByRegion = data?.Get<RegionPreGenerationData>()?.neighborsByRegion
+                                   ?? RegionGraphUtil.BuildRegionNeighbors();
     }
 
     public static GoalGenerationContext FromPreGeneratorData(PreGeneratorData data)
     {
-        var context = new GoalGenerationContext();
+        return FromPreGeneratorData(data, null);
+    }
+
+    public static GoalGenerationContext FromPreGeneratorData(PreGeneratorData data, GoalGenerationBiomeExclusion biomeExclusion)
+    {
+        var context = new GoalGenerationContext(data);
+        var buildings = data?.Get<List<BuildingData>>();
 
         foreach (var spiritType in SpiritTypeEnum.Values)
             context._availableSpiritsByType[spiritType] = 0;
@@ -41,14 +94,17 @@ public class GoalGenerationContext
             context._structuresByType[structureType] = new List<StructureData>();
         }
 
-        if (data?.buildings == null)
+        if (buildings == null)
             return context.WithStructures(data);
 
-        for (var i = 0; i < data.buildings.Count; i++)
+        for (var i = 0; i < buildings.Count; i++)
         {
-            var building = data.buildings[i];
+            var building = buildings[i];
 
             if (building == null)
+                continue;
+
+            if (biomeExclusion != null && biomeExclusion.IsExcluded(building.biomeType))
                 continue;
 
             context._availableSpiritsByType[building.spiritType]++;
@@ -190,12 +246,14 @@ public class GoalGenerationContext
 
     private GoalGenerationContext WithStructures(PreGeneratorData data)
     {
-        if (data?.structures == null)
+        var structures = data?.Get<List<StructureData>>();
+
+        if (structures == null)
             return this;
 
-        for (var i = 0; i < data.structures.Count; i++)
+        for (var i = 0; i < structures.Count; i++)
         {
-            var structure = data.structures[i];
+            var structure = structures[i];
 
             if (structure == null || !_structureRegionsByType.ContainsKey(structure.propType))
                 continue;

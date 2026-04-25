@@ -10,11 +10,13 @@ public class GoalManager : MonoBehaviour, IProgressBootable
     [SerializeField] private List<GoalDefinition> _goalDefinitions = new();
     [SerializeField, Min(0)] private int _goalsCount = 3;
     [SerializeField, Min(1)] private int _maxGenerationAttempts = 100;
+    [SerializeField] private GoalGenerationBiomeExclusion _excludedBuildingBiomes = new();
 
     private readonly Dictionary<Type, List<IGoal>> _goalsByType = new();
     private readonly List<IGoal> _goals = new();
 
     public IReadOnlyList<IGoal> Goals => _goals;
+    public GoalGenerationBiomeExclusion ExcludedBuildingBiomes => _excludedBuildingBiomes;
 
     public int BootSequenceNumber => _bootSequenceNumber;
 
@@ -55,14 +57,16 @@ public class GoalManager : MonoBehaviour, IProgressBootable
     {
         _goals.Clear();
         _goalsByType.Clear();
+        var buildingsCount = data?.Get<List<BuildingData>>()?.Count ?? 0;
+        var structuresCount = data?.Get<List<StructureData>>()?.Count ?? 0;
 
         Debug.Log(
-            $"Generating goals. Buildings: {data?.buildings?.Count ?? 0}, " +
-            $"Structures: {data?.structures?.Count ?? 0}, " +
+            $"Generating goals. Buildings: {buildingsCount}, " +
+            $"Structures: {structuresCount}, " +
             $"Definitions: {_goalDefinitions.Count}, Target: {_goalsCount}"
         );
 
-        var context = GoalGenerationContext.FromPreGeneratorData(data);
+        var context = GoalGenerationContext.FromPreGeneratorData(data, _excludedBuildingBiomes);
 
         for (var attempt = 0; _goals.Count < _goalsCount && attempt < _maxGenerationAttempts; attempt++)
             TryGenerateGoal(context);
@@ -71,6 +75,32 @@ public class GoalManager : MonoBehaviour, IProgressBootable
 
         if (_goals.Count == 0)
             Debug.LogWarning("No goals were generated. Check that goal definitions are assigned and pre-generation produced enough structures/resources.");
+    }
+
+    public void SetExcludePurpleBiomeBuildings(bool exclude)
+    {
+        SetExcludeBiomeBuildings(BiomeType.Purple, exclude);
+    }
+
+    public void SetExcludeYellowBiomeBuildings(bool exclude)
+    {
+        SetExcludeBiomeBuildings(BiomeType.Yellow, exclude);
+    }
+
+    public void SetExcludeRedBiomeBuildings(bool exclude)
+    {
+        SetExcludeBiomeBuildings(BiomeType.Red, exclude);
+    }
+
+    public void SetExcludeBiomeBuildings(BiomeType biomeType, bool exclude)
+    {
+        _excludedBuildingBiomes ??= new GoalGenerationBiomeExclusion();
+        _excludedBuildingBiomes.SetExcluded(biomeType, exclude);
+    }
+
+    public void RegenerateGoals()
+    {
+        GenerateGoals(_preGenerator != null ? _preGenerator.currentData : null);
     }
 
     private bool TryGenerateGoal(GoalGenerationContext context)

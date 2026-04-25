@@ -90,8 +90,8 @@ public class ProceduralMapDebugWindow : EditorWindow
         DrawBackground(textureSize, worldSize);
         DrawChunkGrid(textureSize);
 
-        var buildings = preGenerator.currentData.buildings ?? new List<BuildingData>();
-        var structures = preGenerator.currentData.structures ?? new List<StructureData>();
+        var buildings = preGenerator.currentData.Get<List<BuildingData>>() ?? new List<BuildingData>();
+        var structures = preGenerator.currentData.Get<List<StructureData>>() ?? new List<StructureData>();
 
         _buildingCount = buildings.Count;
         _structureCount = structures.Count;

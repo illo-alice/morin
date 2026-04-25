@@ -108,8 +108,22 @@ public static class RegionGraphUtil
     {
         var step = GetRegionGraphStep();
         var regions = BiomeUtil.GetBiomeRegions(step);
+
+        return BuildRegionNeighbors(regions, step);
+    }
+
+    public static Dictionary<int, List<int>> BuildRegionNeighbors(IReadOnlyDictionary<int, Region> regions)
+    {
+        return BuildRegionNeighbors(regions, GetRegionGraphStep());
+    }
+
+    private static Dictionary<int, List<int>> BuildRegionNeighbors(IReadOnlyDictionary<int, Region> regions, int step)
+    {
         var result = new Dictionary<int, List<int>>();
         var worldSize = WorldParameters.WorldSize;
+
+        if (regions == null)
+            return result;
 
         foreach (var region in regions.Values)
             result[region.id] = new List<int>();

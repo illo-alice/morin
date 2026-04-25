@@ -1,5 +1,6 @@
 public class BuildingData
 {
+    public int stableId;
     public MobType mobType;
     public EnergyType baseEnergyType;
     public BiomeType biomeType;

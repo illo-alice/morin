@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 
-public class PreStructuresModule : IPreGeneratorModule<List<StructureData>>
+public class PreStructuresModule : PreGeneratorModule<List<StructureData>>
 {
-    public List<StructureData> Generate()
+    public override string DisplayName => "structures";
+
+    public override List<StructureData> Generate()
     {
         var result = new List<StructureData>();
         var dimension = WorldParameters.WorldDimension;

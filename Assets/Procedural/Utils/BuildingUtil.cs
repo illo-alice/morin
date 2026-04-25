@@ -26,6 +26,7 @@ public static class BuildingUtil
 
         return new BuildingData
         {
+            stableId = prop.stableId,
             biomeType = prop.BiomeType,
             mobType = MobTypeEnum.FromBiomeType(prop.BiomeType),
             baseEnergyType = EnergyTypeEnum.FromBiomeType(prop.BiomeType),

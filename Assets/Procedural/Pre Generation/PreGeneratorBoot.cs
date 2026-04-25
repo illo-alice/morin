@@ -1,5 +1,5 @@
-using System.Collections.Generic;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -13,6 +13,13 @@ public class PreGeneratorBoot : MonoBehaviour, IProgressBootable
     public readonly UnityEvent<PreGenerationProgress> OnProgressChanged = new();
 
     public PreGeneratorData currentData;
+
+    private readonly List<IPreGeneratorModule> _modules = new()
+    {
+        new PreRegionsModule(),
+        new PreBuildingsModule(),
+        new PreStructuresModule(),
+    };
     
     public void Boot()
     {
@@ -21,51 +28,24 @@ public class PreGeneratorBoot : MonoBehaviour, IProgressBootable
 
     public IEnumerator BootRoutine(System.Action<BootProgress> onProgress)
     {
-        var data = new PreGeneratorData
-        {
-            buildings = new List<BuildingData>(),
-            structures = new List<StructureData>(),
-        };
+        currentData = null;
+        var data = new PreGeneratorData();
 
-        var dimension = WorldParameters.WorldDimension;
-        var totalChunks = dimension * dimension;
-        var processedChunks = 0;
-
-        for (var x = 0; x < dimension; x++)
-        for (var y = 0; y < dimension; y++)
-        {
-            var chunkId = new Vector2Int(x, y);
-            var props = ChunkUtil.GetPropsByChunkId(chunkId);
-
-            if (props != null)
+        yield return PreGenerator.GenerateRoutine(
+            data,
+            _modules,
+            progress =>
             {
-                var buildingIndex = 0;
-
-                for (var propIndex = 0; propIndex < props.Length; propIndex++)
-                {
-                    var prop = props[propIndex];
-
-                    if (prop.PropType == PropType.Building)
-                    {
-                        data.buildings.Add(BuildingUtil.CreateBuildingData(x, y, buildingIndex, prop));
-                        buildingIndex++;
-                    }
-
-                    if (PropTypeUtil.IsGoalStructureType(prop.PropType))
-                        data.structures.Add(StructureUtil.CreateStructureData(prop));
-                }
+                OnProgressChanged.Invoke(progress);
+                onProgress?.Invoke(new BootProgress(progress.Value, progress.Message));
             }
+        );
 
-            processedChunks++;
-            var progress = new PreGenerationProgress(
-                processedChunks / (float)totalChunks,
-                $"Pre-generating world {processedChunks}/{totalChunks}"
-            );
-
-            OnProgressChanged.Invoke(progress);
-            onProgress?.Invoke(new BootProgress(progress.Value, progress.Message));
-
-            yield return null;
+        if (_modules.Count == 0)
+        {
+            currentData = data;
+            OnDataReady.Invoke(data);
+            yield break;
         }
 
         currentData = data;
@@ -76,10 +56,4 @@ public class PreGeneratorBoot : MonoBehaviour, IProgressBootable
     {
         currentData = null;
     }
-}
-
-public class PreGeneratorData
-{
-    public List<BuildingData> buildings;
-    public List<StructureData> structures;
 }
