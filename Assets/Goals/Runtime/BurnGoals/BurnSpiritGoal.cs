@@ -1,7 +1,9 @@
-public class BurnSpiritGoal : GoalBase
+public class BurnSpiritGoal : GoalBase, IGoalStructureTarget
 {
     public SpiritType? SpiritType { get; }
     public int? FurnaceId { get; }
+    public int? TargetStructureId => FurnaceId;
+    public PropType? TargetStructureType => FurnaceId.HasValue ? PropType.Furnace : null;
 
     public override string DisplayName =>
         $"{GetBurnText()}{GetFurnaceText()}";
@@ -41,7 +43,7 @@ public class BurnSpiritGoal : GoalBase
 
     private string GetFurnaceText()
     {
-        return FurnaceId.HasValue ? $" in furnace #{FurnaceId.Value}" : string.Empty;
+        return FurnaceId.HasValue ? " in a specific furnace" : string.Empty;
     }
 
 }

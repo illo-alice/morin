@@ -1,10 +1,11 @@
-public class DeliverEnergyGoal : GoalBase
+public class DeliverEnergyGoal : GoalBase, IGoalStructureTarget
 {
     public EnergyType? EnergyType { get; }
     public int? FunnelId { get; }
+    public int? TargetStructureId => FunnelId;
+    public PropType? TargetStructureType => FunnelId.HasValue ? PropType.Funnel : null;
 
-    public override string DisplayName =>
-        $"{GetDeliverText()}{GetFunnelText()}";
+    public override string DisplayName => GetDeliverText();
 
     public DeliverEnergyGoal(float initialValue, float finishedValue, EnergyType? energyType = null, int? funnelId = null)
     {
@@ -35,13 +36,13 @@ public class DeliverEnergyGoal : GoalBase
     private string GetDeliverText()
     {
         return EnergyType.HasValue
-            ? $"Deliver {Progress.FinishedValue:0.#} {EnergyType.Value} energy to the funnel"
-            : $"Deliver {Progress.FinishedValue:0.#} energy to the funnel";
+            ? $"Deliver {Progress.FinishedValue:0.#} {EnergyType.Value} energy to {GetFunnelText()}"
+            : $"Deliver {Progress.FinishedValue:0.#} energy to {GetFunnelText()}";
     }
 
     private string GetFunnelText()
     {
-        return FunnelId.HasValue ? $" #{FunnelId.Value}" : string.Empty;
+        return FunnelId.HasValue ? "a specific funnel" : "a funnel";
     }
 
 }

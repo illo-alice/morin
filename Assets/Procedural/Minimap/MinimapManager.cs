@@ -6,6 +6,8 @@ using UnityEngine.Events;
 
 public class MinimapManager : MonoBehaviour, IProgressBootable
 {
+    public static MinimapManager Instance { get; private set; }
+
     [SerializeField] private int _bootSequenceNumber = 5;
     [SerializeField] private PreGeneratorBoot _preGenerator;
     [SerializeField] private GoalManager _goalManager;
@@ -18,6 +20,7 @@ public class MinimapManager : MonoBehaviour, IProgressBootable
     [SerializeField] private FilterMode _filterMode = FilterMode.Point;
 
     public readonly UnityEvent<Texture2D> OnTextureReady = new();
+    public readonly UnityEvent<int?> OnRouteTargetChanged = new();
 
     public int BootSequenceNumber => _bootSequenceNumber;
     public Texture2D CurrentTexture { get; private set; }
@@ -28,12 +31,25 @@ public class MinimapManager : MonoBehaviour, IProgressBootable
     public int TextureSize => _textureSize;
     public bool IsGenerating { get; private set; }
     public IReadOnlyList<MinimapObjectInfo> Objects => _objects;
+    public int? RouteTargetObjectId { get; private set; }
 
     private Coroutine _generationRoutine;
     private int[] _regionIdsByPixel;
     private readonly Dictionary<int, Texture2D> _regionHighlightTextures = new();
     private readonly List<MinimapObjectInfo> _objects = new();
     private readonly Dictionary<int, MinimapObjectInfo> _objectsById = new();
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Debug.LogWarning($"Multiple {nameof(MinimapManager)} instances found. Using {Instance.name}, disabling {name}.");
+            enabled = false;
+            return;
+        }
+
+        Instance = this;
+    }
 
     public void Boot()
     {
@@ -135,6 +151,25 @@ public class MinimapManager : MonoBehaviour, IProgressBootable
         return _objectsById.TryGetValue(stableId, out info);
     }
 
+    public bool TrySetRouteTarget(int stableId)
+    {
+        if (!TryGetObject(stableId, out _))
+            return false;
+
+        RouteTargetObjectId = stableId;
+        OnRouteTargetChanged.Invoke(RouteTargetObjectId);
+        return true;
+    }
+
+    public void ClearRouteTarget()
+    {
+        if (!RouteTargetObjectId.HasValue)
+            return;
+
+        RouteTargetObjectId = null;
+        OnRouteTargetChanged.Invoke(null);
+    }
+
     public Vector2 WorldToNormalizedMapPoint(Vector2 worldPoint)
     {
         var worldSize = Mathf.Max(1f, WorldParameters.WorldSize);
@@ -166,6 +201,9 @@ public class MinimapManager : MonoBehaviour, IProgressBootable
 
     private void OnDestroy()
     {
+        if (Instance == this)
+            Instance = null;
+
         ClearRegionHighlightTextureCache();
         DestroyGeneratedTextures();
     }

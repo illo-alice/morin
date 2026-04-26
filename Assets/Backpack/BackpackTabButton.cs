@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class BackpackTabButton : MonoBehaviour, IPointerClickHandler
+public class BackpackTabButton : MonoBehaviour, IPointerDownHandler
 {
     [SerializeField] private BackpackTabbedScreen _screen;
     [SerializeField] private int _pageIndex;
@@ -22,7 +22,7 @@ public class BackpackTabButton : MonoBehaviour, IPointerClickHandler
             _targetImage.color = selected ? _selectedColor : _normalColor;
     }
 
-    public void OnPointerClick(PointerEventData eventData)
+    public void OnPointerDown(PointerEventData eventData)
     {
         if (_screen != null)
             _screen.Show(_pageIndex);

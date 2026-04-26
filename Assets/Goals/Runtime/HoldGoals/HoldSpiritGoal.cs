@@ -1,7 +1,9 @@
-public class HoldSpiritGoal : GoalBase
+public class HoldSpiritGoal : GoalBase, IGoalStructureTarget
 {
     public SpiritType? SpiritType { get; }
     public int? CageId { get; }
+    public int? TargetStructureId => CageId;
+    public PropType? TargetStructureType => CageId.HasValue ? PropType.Cage : null;
 
     private readonly float _holdTime;
 
@@ -54,7 +56,7 @@ public class HoldSpiritGoal : GoalBase
 
     private string GetCageText()
     {
-        return CageId.HasValue ? $" in cage #{CageId.Value}" : string.Empty;
+        return CageId.HasValue ? " in a specific cage" : string.Empty;
     }
 
 }

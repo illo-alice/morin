@@ -20,6 +20,8 @@ public class GoalManager : MonoBehaviour, IProgressBootable
 
     public int BootSequenceNumber => _bootSequenceNumber;
 
+    public static GoalManager Instance { get; private set; }
+    
     public void Boot()
     {
         GenerateGoals(_preGenerator != null ? _preGenerator.currentData : null);
@@ -27,6 +29,8 @@ public class GoalManager : MonoBehaviour, IProgressBootable
 
     public IEnumerator BootRoutine(Action<BootProgress> onProgress)
     {
+        Instance = this;
+        
         onProgress?.Invoke(new BootProgress(0f, "Preparing goal generation"));
         yield return null;
 

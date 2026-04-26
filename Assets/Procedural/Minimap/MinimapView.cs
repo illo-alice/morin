@@ -65,7 +65,7 @@ public class MinimapView : MonoBehaviour
     private void OnEnable()
     {
         if (_minimapManager == null)
-            _minimapManager = FindFirstObjectByType<MinimapManager>();
+            _minimapManager = MinimapManager.Instance;
 
         if (_rawImage != null)
             _rawImageRect = _rawImage.rectTransform;
@@ -82,6 +82,11 @@ public class MinimapView : MonoBehaviour
 
             if (_minimapManager.CurrentTexture != null)
                 SetTexture(_minimapManager.CurrentTexture);
+
+            _minimapManager.OnRouteTargetChanged.AddListener(OnRouteTargetChanged);
+
+            if (_minimapManager.RouteTargetObjectId.HasValue)
+                SelectObject(_minimapManager.RouteTargetObjectId.Value);
         }
 
         if (_biomeToggle != null)
@@ -100,7 +105,10 @@ public class MinimapView : MonoBehaviour
     private void OnDisable()
     {
         if (_minimapManager != null)
+        {
             _minimapManager.OnTextureReady.RemoveListener(SetTexture);
+            _minimapManager.OnRouteTargetChanged.RemoveListener(OnRouteTargetChanged);
+        }
 
         if (_biomeToggle != null)
             _biomeToggle.onValueChanged.RemoveListener(OnBiomeToggleChanged);
@@ -366,6 +374,17 @@ public class MinimapView : MonoBehaviour
     {
         if (int.TryParse(value, out var stableId))
             SelectObject(stableId);
+    }
+
+    private void OnRouteTargetChanged(int? stableId)
+    {
+        if (stableId.HasValue)
+            SelectObject(stableId.Value);
+        else
+        {
+            _selectedObjectId = null;
+            UpdateMarkers();
+        }
     }
 
     private void SelectObject(int stableId)

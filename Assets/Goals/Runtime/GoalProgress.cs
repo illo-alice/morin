@@ -18,6 +18,8 @@ public class GoalProgress
         {
             _value = value;
 
+            OnValueChanged.Invoke(_goal);
+            
             if (!_isCompleted && _value >= _finishedValue)
             {
                 _isCompleted = true;
@@ -29,6 +31,7 @@ public class GoalProgress
     public float FinishedValue => _finishedValue;
 
     public UnityEvent<IGoal> OnFinished { get; } = new();
+    public UnityEvent<IGoal> OnValueChanged { get; } = new();
 
     public GoalProgress(float initialValue, float finishedValue, IGoal goal)
     {

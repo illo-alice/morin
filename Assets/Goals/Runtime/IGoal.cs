@@ -11,3 +11,9 @@ public interface IGoal
     bool TryReserveResources(GoalGenerationContext context);
     bool ConflictsWith(IGoal other);
 }
+
+public interface IGoalStructureTarget
+{
+    int? TargetStructureId { get; }
+    PropType? TargetStructureType { get; }
+}
