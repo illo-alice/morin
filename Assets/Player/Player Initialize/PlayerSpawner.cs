@@ -11,16 +11,14 @@ public class PlayerSpawner : MonoBehaviour, IProgressBootable
     
     public int BootSequenceNumber => _bootSequenceNumber;
 
-    private void Spawn()
+    private GameObject Spawn()
     {
         var spawnPoint = new Vector3(WorldParameters.CentralPoint.x, 
             ChunkUtil.GetTerrainHeightByWorldPoint(WorldParameters.CentralPoint), WorldParameters.CentralPoint.y);
         
         spawnPoint += _spawnOffset;
 
-        var player = Instantiate(_prefab, spawnPoint, Quaternion.identity);
-        
-        _chunkStreamer.SetPlayer(player.transform);
+        return Instantiate(_prefab, spawnPoint, Quaternion.identity);
     }
     
     public void Boot()
@@ -30,10 +28,42 @@ public class PlayerSpawner : MonoBehaviour, IProgressBootable
 
     public IEnumerator BootRoutine(Action<BootProgress> onProgress)
     {
-        onProgress(new BootProgress(0f, "Spawning player"));
+        onProgress?.Invoke(new BootProgress(0f, "Spawning player"));
         yield return null;
-        Spawn();
-        onProgress(new BootProgress(1f, "Player spawned"));
+
+        var player = Spawn();
+        SetPlayerMovementBlocked(player, true);
+
+        if (_chunkStreamer != null)
+        {
+            yield return _chunkStreamer.PreparePlayerStartRoutine(
+                player.transform,
+                progress => onProgress?.Invoke(new BootProgress(0.25f + progress.Value * 0.5f, progress.Message))
+            );
+        }
+        else
+        {
+            Debug.LogError($"{nameof(PlayerSpawner)} requires a {nameof(ChunkStreamer)} reference.", this);
+        }
+
+        SetPlayerMovementBlocked(player, false);
+        onProgress?.Invoke(new BootProgress(1f, "Player spawned"));
         yield return null;
+    }
+
+    private static void SetPlayerMovementBlocked(GameObject player, bool blocked)
+    {
+        if (player == null)
+            return;
+
+        var controllers = player.GetComponentsInChildren<FirstPersonPlayerController>(true);
+
+        for (var i = 0; i < controllers.Length; i++)
+        {
+            if (blocked)
+                controllers[i].BlockMovement();
+            else
+                controllers[i].UnblockMovement();
+        }
     }
 }

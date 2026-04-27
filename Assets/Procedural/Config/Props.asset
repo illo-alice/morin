@@ -15,7 +15,7 @@ MonoBehaviour:
   values:
   - _propType: 0
     _biomeType: 0
-    _prefab: {fileID: 9005418005987639442, guid: b67631115bcc3f04f928ae3ce349becb, type: 3}
+    _prefab: {fileID: 6122631225621530723, guid: 0ca3bdb6538196b49bae9d9f2a3f5c7c, type: 3}
     _radius: 30
     _density: 0.0001
     position: {x: 0, y: 0}

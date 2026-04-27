@@ -1,5 +1,6 @@
 using System.Text;
 using DG.Tweening;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -12,10 +13,12 @@ public class MinimapView : MonoBehaviour
     [SerializeField] private RawImage[] _highlightImages = new RawImage[2];
     [SerializeField] private MinimapPathGraphic _pathGraphic;
     [SerializeField] private MinimapObjectMarkersGraphic _markersGraphic;
+    [SerializeField] private MinimapObjectIconLayer _objectIconLayer;
     [SerializeField] private RectTransform _controlsRoot;
     [SerializeField] private Toggle _biomeToggle;
-    [SerializeField] private InputField _searchField;
-    [SerializeField] private Text _infoText;
+    [SerializeField] private TMP_Text _infoText;
+    [SerializeField] private Button _routeButton;
+    [SerializeField] private Button _clearButton;
     [SerializeField] private Transform _player;
     [SerializeField, Min(100f)] private float _expandedSize = 720f;
     [SerializeField, Min(0.01f)] private float _expandDuration = 0.25f;
@@ -39,8 +42,11 @@ public class MinimapView : MonoBehaviour
     private int _hoveredRegionId = -1;
     private int? _selectedObjectId;
     private bool _isExpanded;
+    private bool _hasActiveActivity;
+    private bool _blockedPlayerInputs;
     private CursorLockMode _previousCursorLockMode;
     private bool _previousCursorVisible;
+    private FirstPersonPlayerController _playerController;
 
     private void Awake()
     {
@@ -80,20 +86,29 @@ public class MinimapView : MonoBehaviour
             if (_markersGraphic != null)
                 _markersGraphic.Bind(_minimapManager);
 
+            if (_objectIconLayer != null)
+                _objectIconLayer.Bind(_minimapManager, OnObjectIconClicked);
+
             if (_minimapManager.CurrentTexture != null)
                 SetTexture(_minimapManager.CurrentTexture);
 
             _minimapManager.OnRouteTargetChanged.AddListener(OnRouteTargetChanged);
 
             if (_minimapManager.RouteTargetObjectId.HasValue)
-                SelectObject(_minimapManager.RouteTargetObjectId.Value);
+                SelectObject(_minimapManager.RouteTargetObjectId.Value, false);
         }
 
         if (_biomeToggle != null)
             _biomeToggle.onValueChanged.AddListener(OnBiomeToggleChanged);
 
-        if (_searchField != null)
-            _searchField.onValueChanged.AddListener(OnSearchValueChanged);
+        if (_routeButton != null)
+            _routeButton.onClick.AddListener(OnRouteButtonClicked);
+
+        if (_clearButton != null)
+            _clearButton.onClick.AddListener(OnClearButtonClicked);
+
+        SetRouteButtonVisible(false);
+        SetClearButtonVisible(false);
 
         _inputActions ??= new InputSystem_Actions();
         _inputActions.Player.Enable();
@@ -113,8 +128,11 @@ public class MinimapView : MonoBehaviour
         if (_biomeToggle != null)
             _biomeToggle.onValueChanged.RemoveListener(OnBiomeToggleChanged);
 
-        if (_searchField != null)
-            _searchField.onValueChanged.RemoveListener(OnSearchValueChanged);
+        if (_routeButton != null)
+            _routeButton.onClick.RemoveListener(OnRouteButtonClicked);
+
+        if (_clearButton != null)
+            _clearButton.onClick.RemoveListener(OnClearButtonClicked);
 
         if (_inputActions != null)
         {
@@ -126,8 +144,8 @@ public class MinimapView : MonoBehaviour
 
         if (_isExpanded)
         {
-            Cursor.lockState = _previousCursorLockMode;
-            Cursor.visible = _previousCursorVisible;
+            UnblockPlayerInputs();
+            ReleaseActivity();
             _isExpanded = false;
         }
 
@@ -166,6 +184,9 @@ public class MinimapView : MonoBehaviour
 
         if (_markersGraphic != null)
             _markersGraphic.SetVerticesDirty();
+
+        if (_objectIconLayer != null)
+            _objectIconLayer.SetView(_rawImage.uvRect, _selectedObjectId);
     }
 
     private void OnToggleMap(InputAction.CallbackContext context)
@@ -191,16 +212,17 @@ public class MinimapView : MonoBehaviour
         if (_minimapRoot == null || _isExpanded == isExpanded)
             return;
 
+        if (isExpanded && !PlayerActivityManager.Instance.TryActivate(PlayerActivityKind.Minimap, this))
+            return;
+
         _isExpanded = isExpanded;
         _minimapRoot.DOKill();
         SetControlsVisible(_isExpanded);
 
         if (_isExpanded)
         {
-            _previousCursorLockMode = Cursor.lockState;
-            _previousCursorVisible = Cursor.visible;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            _hasActiveActivity = true;
+            BlockPlayerInputs();
             SetMapUvRect(new Rect(0f, 0f, 1f, 1f));
 
             _minimapRoot.anchorMin = new Vector2(0.5f, 0.5f);
@@ -218,8 +240,8 @@ public class MinimapView : MonoBehaviour
         }
 
         SetHoveredRegion(-1);
-        Cursor.lockState = _previousCursorLockMode;
-        Cursor.visible = _previousCursorVisible;
+        UnblockPlayerInputs();
+        ReleaseActivity();
         _minimapRoot.anchorMin = _collapsedAnchorMin;
         _minimapRoot.anchorMax = _collapsedAnchorMax;
         _minimapRoot.pivot = _collapsedPivot;
@@ -370,36 +392,39 @@ public class MinimapView : MonoBehaviour
         _rawImage.texture = _minimapManager.CurrentTexture;
     }
 
-    private void OnSearchValueChanged(string value)
-    {
-        if (int.TryParse(value, out var stableId))
-            SelectObject(stableId);
-    }
-
     private void OnRouteTargetChanged(int? stableId)
     {
         if (stableId.HasValue)
-            SelectObject(stableId.Value);
+        {
+            SelectObject(stableId.Value, false);
+            UpdatePath();
+        }
         else
         {
-            _selectedObjectId = null;
-            UpdateMarkers();
+            UpdatePath();
         }
     }
 
-    private void SelectObject(int stableId)
+    private void SelectObject(int stableId, bool centerOnObject)
     {
         if (_minimapManager == null || !_minimapManager.TryGetObject(stableId, out var info))
         {
             _selectedObjectId = null;
             SetInfoText("ID not found");
+            SetRouteButtonVisible(false);
+            SetClearButtonVisible(false);
             UpdateMarkers();
             return;
         }
 
         _selectedObjectId = info.StableId;
-        CenterMapOn(_minimapManager.WorldToNormalizedMapPoint(info.Position), _searchZoom);
+
+        if (centerOnObject)
+            CenterMapOn(_minimapManager.WorldToNormalizedMapPoint(info.Position), _searchZoom);
+
         SetInfoText(BuildObjectInfo(info));
+        SetRouteButtonVisible(true);
+        SetClearButtonVisible(true);
         UpdateMarkers();
     }
 
@@ -415,12 +440,25 @@ public class MinimapView : MonoBehaviour
         var playerYaw = hasPlayer ? _player.eulerAngles.y : 0f;
 
         _markersGraphic.SetView(_rawImage.uvRect, _selectedObjectId, hasPlayer, playerPoint, playerYaw);
+
+        if (_objectIconLayer != null)
+            _objectIconLayer.SetView(_rawImage.uvRect, _selectedObjectId);
+    }
+
+    private void OnObjectIconClicked(MinimapObjectInfo info)
+    {
+        if (info == null)
+            return;
+
+        SelectObject(info.StableId, false);
     }
 
     private void UpdatePath()
     {
-        if (_pathGraphic == null || _player == null || !_selectedObjectId.HasValue ||
-            !_minimapManager.TryGetObject(_selectedObjectId.Value, out var selectedObject))
+        var routeTargetId = _minimapManager != null ? _minimapManager.RouteTargetObjectId : null;
+
+        if (_pathGraphic == null || _player == null || !routeTargetId.HasValue ||
+            !_minimapManager.TryGetObject(routeTargetId.Value, out var selectedObject))
         {
             _pathGraphic?.ClearPath();
             return;
@@ -433,15 +471,42 @@ public class MinimapView : MonoBehaviour
         );
     }
 
+    private void OnRouteButtonClicked()
+    {
+        if (!_selectedObjectId.HasValue || _minimapManager == null)
+            return;
+
+        _minimapManager.TrySetRouteTarget(_selectedObjectId.Value);
+    }
+
+    private void OnClearButtonClicked()
+    {
+        _selectedObjectId = null;
+        _minimapManager?.ClearRouteTarget();
+        SetInfoText("Select object on map");
+        SetRouteButtonVisible(false);
+        SetClearButtonVisible(false);
+        UpdateMarkers();
+        UpdatePath();
+    }
+
     private void ResolvePlayer()
     {
         if (_player != null)
             return;
 
-        var playerController = FindFirstObjectByType<FirstPersonPlayerController>();
+        ResolvePlayerController();
 
-        if (playerController != null)
-            _player = playerController.transform;
+        if (_playerController != null)
+            _player = _playerController.transform;
+    }
+
+    private void ResolvePlayerController()
+    {
+        if (_playerController != null)
+            return;
+
+        _playerController = FindFirstObjectByType<FirstPersonPlayerController>();
     }
 
     private string BuildObjectInfo(MinimapObjectInfo info)
@@ -493,19 +558,31 @@ public class MinimapView : MonoBehaviour
         if (_markersGraphic == null && root != null)
             _markersGraphic = root.GetComponentInChildren<MinimapObjectMarkersGraphic>(true);
 
+        if (_objectIconLayer == null && root != null)
+            _objectIconLayer = root.GetComponentInChildren<MinimapObjectIconLayer>(true);
+
         if (_controlsRoot == null && root != null)
             _controlsRoot = FindChild(root, "Minimap Controls") as RectTransform;
 
         if (_biomeToggle == null && root != null)
             _biomeToggle = root.GetComponentInChildren<Toggle>(true);
 
-        if (_searchField == null && root != null)
-            _searchField = root.GetComponentInChildren<InputField>(true);
-
         if (_infoText == null && root != null)
         {
             var infoTransform = FindChild(root, "Object Info Text");
-            _infoText = infoTransform != null ? infoTransform.GetComponent<Text>() : null;
+            _infoText = infoTransform != null ? infoTransform.GetComponent<TMP_Text>() : null;
+        }
+
+        if (_routeButton == null && root != null)
+        {
+            var routeButtonTransform = FindChild(root, "Build Route Button");
+            _routeButton = routeButtonTransform != null ? routeButtonTransform.GetComponent<Button>() : null;
+        }
+
+        if (_clearButton == null && root != null)
+        {
+            var clearButtonTransform = FindChild(root, "Clear Selection Button");
+            _clearButton = clearButtonTransform != null ? clearButtonTransform.GetComponent<Button>() : null;
         }
 
         if ((_highlightImages == null || _highlightImages.Length < 2) && root != null)
@@ -582,6 +659,68 @@ public class MinimapView : MonoBehaviour
     {
         if (_infoText != null)
             _infoText.text = text;
+    }
+
+    private void SetRouteButtonVisible(bool visible)
+    {
+        if (_routeButton != null)
+            _routeButton.gameObject.SetActive(visible);
+    }
+
+    private void SetClearButtonVisible(bool visible)
+    {
+        if (_clearButton != null)
+            _clearButton.gameObject.SetActive(visible);
+    }
+
+    private void BlockPlayerInputs()
+    {
+        if (_blockedPlayerInputs)
+            return;
+
+        ResolvePlayerController();
+        _blockedPlayerInputs = true;
+
+        if (_playerController != null)
+        {
+            _playerController.BlockMovement();
+            _playerController.BlockCameraLook();
+            _playerController.ReleaseCursor();
+            return;
+        }
+
+        _previousCursorLockMode = Cursor.lockState;
+        _previousCursorVisible = Cursor.visible;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    private void UnblockPlayerInputs()
+    {
+        if (!_blockedPlayerInputs)
+            return;
+
+        _blockedPlayerInputs = false;
+
+        if (_playerController != null)
+        {
+            _playerController.UnblockMovement();
+            _playerController.UnblockCameraLook();
+            _playerController.LockCursorBySettings();
+            return;
+        }
+
+        Cursor.lockState = _previousCursorLockMode;
+        Cursor.visible = _previousCursorVisible;
+    }
+
+    private void ReleaseActivity()
+    {
+        if (!_hasActiveActivity)
+            return;
+
+        _hasActiveActivity = false;
+        PlayerActivityManager.Current?.Deactivate(this);
     }
 
     private void FadeHighlight(RawImage image, float alpha)

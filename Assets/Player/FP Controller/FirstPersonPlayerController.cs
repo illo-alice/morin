@@ -67,6 +67,9 @@ public class FirstPersonPlayerController : MonoBehaviour
     private bool _jumpStartedThisFrame;
     private bool _isSprinting;
     private bool _isCrouching;
+    private bool _movementBlocked;
+    private bool _cameraLookBlocked;
+    private bool _cursorReleased;
 
     private InputSystem_Actions.PlayerActions PlayerActions => _inputActions.Player;
     public float CurrentStamina => _stamina;
@@ -84,6 +87,10 @@ public class FirstPersonPlayerController : MonoBehaviour
     public float VerticalVelocity => _verticalVelocity;
     public float WalkSpeed => _walkSpeed;
     public float SprintSpeed => _sprintSpeed;
+    public bool ControlsEnabled => !_movementBlocked && !_cameraLookBlocked;
+    public bool IsMovementBlocked => _movementBlocked;
+    public bool IsCameraLookBlocked => _cameraLookBlocked;
+    public bool IsCursorReleased => _cursorReleased;
 
     private void Awake()
     {
@@ -116,10 +123,83 @@ public class FirstPersonPlayerController : MonoBehaviour
 
     private void Update()
     {
-        ApplyLook();
+        if (!_cameraLookBlocked)
+            ApplyLook();
+
         ApplyMovement();
+
         ApplyCameraMotion();
         ApplyDynamicFov();
+    }
+
+    public void EnablePlayerControl()
+    {
+        UnblockMovement();
+        UnblockCameraLook();
+        LockCursorBySettings();
+    }
+
+    public void DisablePlayerControl()
+    {
+        BlockMovement();
+        BlockCameraLook();
+        ReleaseCursor();
+    }
+
+    public void SetPlayerControlEnabled(bool enabled)
+    {
+        if (enabled)
+            EnablePlayerControl();
+        else
+            DisablePlayerControl();
+    }
+
+    public void BlockMovement()
+    {
+        SetMovementBlocked(true);
+    }
+
+    public void UnblockMovement()
+    {
+        SetMovementBlocked(false);
+    }
+
+    public void SetMovementBlocked(bool blocked)
+    {
+        if (_movementBlocked == blocked)
+            return;
+
+        _movementBlocked = blocked;
+
+        if (_movementBlocked)
+            ClearMovementInputFlags();
+    }
+
+    public void BlockCameraLook()
+    {
+        SetCameraLookBlocked(true);
+    }
+
+    public void UnblockCameraLook()
+    {
+        SetCameraLookBlocked(false);
+    }
+
+    public void SetCameraLookBlocked(bool blocked)
+    {
+        _cameraLookBlocked = blocked;
+    }
+
+    public void ReleaseCursor()
+    {
+        _cursorReleased = true;
+        ApplyCursorSettings();
+    }
+
+    public void LockCursorBySettings()
+    {
+        _cursorReleased = false;
+        ApplyCursorSettings();
     }
 
     public void ApplyFovFromPlayerPrefs()
@@ -142,6 +222,13 @@ public class FirstPersonPlayerController : MonoBehaviour
 
     public void ApplyCursorSettings()
     {
+        if (_cursorReleased)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            return;
+        }
+
         Cursor.lockState = _lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !_lockCursor;
     }
@@ -186,16 +273,16 @@ public class FirstPersonPlayerController : MonoBehaviour
 
     private void ApplyMovement()
     {
-        var moveInput = PlayerActions.Move.ReadValue<Vector2>();
+        var moveInput = _movementBlocked ? Vector2.zero : PlayerActions.Move.ReadValue<Vector2>();
         moveInput = Vector2.ClampMagnitude(moveInput, 1f);
         _moveInput = moveInput;
         _jumpStartedThisFrame = false;
 
         var wishDirection = transform.forward * moveInput.y + transform.right * moveInput.x;
         var grounded = _characterController.isGrounded;
-        var crouching = IsCrouching();
+        var crouching = !_movementBlocked && IsCrouching();
         _isCrouching = crouching;
-        var sprinting = UpdateStamina(IsSprinting(moveInput, crouching));
+        var sprinting = UpdateStamina(!_movementBlocked && IsSprinting(moveInput, crouching));
         _isSprinting = sprinting;
         UpdateSprintBlend(sprinting);
         var speed = GetMoveSpeed(sprinting, crouching);
@@ -214,7 +301,7 @@ public class FirstPersonPlayerController : MonoBehaviour
         if (grounded && _verticalVelocity < 0f)
             _verticalVelocity = -2f;
 
-        if (grounded && !crouching && PlayerActions.Jump.WasPressedThisFrame())
+        if (!_movementBlocked && grounded && !crouching && PlayerActions.Jump.WasPressedThisFrame())
         {
             _verticalVelocity = Mathf.Sqrt(Mathf.Max(0f, _jumpHeight) * -2f * _gravity);
             _jumpStartedThisFrame = true;
@@ -229,14 +316,24 @@ public class FirstPersonPlayerController : MonoBehaviour
             _verticalVelocity = 0f;
     }
 
+    private void ClearMovementInputFlags()
+    {
+        _moveInput = Vector2.zero;
+        _jumpStartedThisFrame = false;
+        _isSprinting = false;
+        _isCrouching = false;
+    }
+
     private void ApplyCameraMotion()
     {
         if (_cameraPivot == null)
             return;
 
-        var planarSpeed = new Vector3(_characterController.velocity.x, 0f, _characterController.velocity.z).magnitude;
+        var planarSpeed = _movementBlocked
+            ? 0f
+            : new Vector3(_characterController.velocity.x, 0f, _characterController.velocity.z).magnitude;
         var moveBobMultiplier = Mathf.Lerp(1f, _sprintBobMultiplier, _sprintBlend);
-        var shouldBob = _characterController.isGrounded && planarSpeed > 0.1f;
+        var shouldBob = !_movementBlocked && _characterController.isGrounded && planarSpeed > 0.1f;
 
         if (shouldBob)
             _bobTime += Time.deltaTime * _moveBobSpeed * moveBobMultiplier;

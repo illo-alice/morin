@@ -29,12 +29,16 @@ public static class PropDeltaStore
 
 public readonly struct PropDeltaKey : IEquatable<PropDeltaKey>
 {
+    public readonly int chunkX;
+    public readonly int chunkY;
     public readonly int propStableId;
     public readonly int objectId;
     public readonly int handlerTypeId;
 
-    public PropDeltaKey(int propStableId, int objectId, int handlerTypeId)
+    public PropDeltaKey(int chunkX, int chunkY, int propStableId, int objectId, int handlerTypeId)
     {
+        this.chunkX = chunkX;
+        this.chunkY = chunkY;
         this.propStableId = propStableId;
         this.objectId = objectId;
         this.handlerTypeId = handlerTypeId;
@@ -42,7 +46,9 @@ public readonly struct PropDeltaKey : IEquatable<PropDeltaKey>
 
     public bool Equals(PropDeltaKey other)
     {
-        return propStableId == other.propStableId &&
+        return chunkX == other.chunkX &&
+               chunkY == other.chunkY &&
+               propStableId == other.propStableId &&
                objectId == other.objectId &&
                handlerTypeId == other.handlerTypeId;
     }
@@ -54,6 +60,6 @@ public readonly struct PropDeltaKey : IEquatable<PropDeltaKey>
 
     public override int GetHashCode()
     {
-        return RandomUtil.Hash(propStableId, objectId, handlerTypeId);
+        return RandomUtil.Hash(chunkX, chunkY, propStableId, objectId, handlerTypeId);
     }
 }

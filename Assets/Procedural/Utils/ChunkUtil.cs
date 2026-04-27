@@ -333,7 +333,7 @@ public class ChunkUtil
                 cellX = cellX,
                 cellY = cellY,
                 propIndex = propIndex,
-                stableId = RandomUtil.Hash(chunkSeed, cellX, cellY, propIndex, 4)
+                stableId = CreatePropStableId(x, y, cellX, cellY, propIndex)
             });
         }
 
@@ -393,7 +393,7 @@ public class ChunkUtil
                         cellX = cellX,
                         cellY = cellY,
                         propIndex = propIndex,
-                        stableId = RandomUtil.Hash(chunkSeed, cellX, cellY, propIndex, 4)
+                        stableId = CreatePropStableId(x, y, cellX, cellY, propIndex)
                     });
                 }
             }
@@ -505,6 +505,11 @@ public class ChunkUtil
     private static int GetCandidateIdentityHash(PropCandidate candidate)
     {
         return RandomUtil.Hash(candidate.chunkId.x, candidate.chunkId.y, candidate.cellX, candidate.cellY, candidate.propIndex);
+    }
+
+    private static int CreatePropStableId(int chunkX, int chunkY, int cellX, int cellY, int propIndex)
+    {
+        return RandomUtil.Hash(WorldParameters.Seed, chunkX, chunkY, cellX, cellY, propIndex, 4) & int.MaxValue;
     }
 
     public static Vector2Int PointToChunkIndex(Vector2 point)

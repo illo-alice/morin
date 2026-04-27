@@ -101,7 +101,13 @@ public static class ProceduralPropDeltaUtility
 
     private static PropDeltaKey CreateKey(ProceduralPropInstanceId instanceId, PropDeltaId deltaId, Type handlerType)
     {
-        return new PropDeltaKey(instanceId.StableId, deltaId.Id, HashString(handlerType.FullName ?? handlerType.Name));
+        return new PropDeltaKey(
+            instanceId.ChunkIndex.x,
+            instanceId.ChunkIndex.y,
+            instanceId.StableId,
+            deltaId.Id,
+            HashString(handlerType.FullName ?? handlerType.Name)
+        );
     }
 
     private static bool TryGetContext(GameObject target, out ProceduralPropInstanceId instanceId, out PropDeltaId deltaId)

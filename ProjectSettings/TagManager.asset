@@ -13,9 +13,9 @@ TagManager:
   - Water
   - UI
   - UnvisibleForCam
-  - 
-  - 
-  - 
+  - Interactable
+  - Player
+  - StreamingBarrier
   - 
   - 
   - 

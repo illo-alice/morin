@@ -8,10 +8,10 @@ public class Door : MonoBehaviour, IInteractable, IPropDeltaHandler
     {
         public DoorState state;
     }
-
-    public UnityEvent<DoorState> OnStateChanged;
     
-    private DoorState _state;
+    public UnityEvent<DoorState, bool> OnStateChanged;
+    
+    private DoorState _state = DoorState.Close;
     
     public DoorState State => _state;
     
@@ -39,9 +39,9 @@ public class Door : MonoBehaviour, IInteractable, IPropDeltaHandler
     {
         if (string.IsNullOrEmpty(deltaJson))
             return;
-
+        
         var delta = JsonUtility.FromJson<DoorDelta>(deltaJson);
-        SetState(delta.state);
+        SetState(delta.state, true);
     }
 
     private void OnDestroy()
@@ -49,10 +49,10 @@ public class Door : MonoBehaviour, IInteractable, IPropDeltaHandler
         ProceduralPropDeltaUtility.SaveFor(gameObject);
     }
 
-    private void SetState(DoorState state)
+    private void SetState(DoorState state, bool afterDelta = false)
     {
         _state = state;
-        OnStateChanged?.Invoke(_state);
+        OnStateChanged?.Invoke(_state, afterDelta);
     }
 }
 

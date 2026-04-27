@@ -6,6 +6,7 @@ public class MinimapObjectMarkersGraphic : MaskableGraphic
     [SerializeField, Min(1f)] private float _objectMarkerSize = 7f;
     [SerializeField, Min(1f)] private float _selectedMarkerSize = 15f;
     [SerializeField, Min(1f)] private float _playerMarkerSize = 12f;
+    [SerializeField] private bool _drawObjectMarkers;
     [SerializeField] private Color _buildingMarkerColor = new(0.95f, 0.16f, 0.12f, 1f);
     [SerializeField] private Color _furnaceMarkerColor = new(1f, 0.55f, 0.08f, 1f);
     [SerializeField] private Color _cageMarkerColor = new(0.08f, 0.75f, 1f, 1f);
@@ -48,25 +49,28 @@ public class MinimapObjectMarkersGraphic : MaskableGraphic
         if (_manager == null || _uvRect.width <= 0f || _uvRect.height <= 0f)
             return;
 
-        var objects = _manager.Objects;
-
-        if (objects != null)
+        if (_drawObjectMarkers)
         {
-            for (var i = 0; i < objects.Count; i++)
+            var objects = _manager.Objects;
+
+            if (objects != null)
             {
-                var info = objects[i];
-                var mapPoint = _manager.WorldToNormalizedMapPoint(info.Position);
+                for (var i = 0; i < objects.Count; i++)
+                {
+                    var info = objects[i];
+                    var mapPoint = _manager.WorldToNormalizedMapPoint(info.Position);
 
-                if (!TryMapToLocalPoint(mapPoint, out var localPoint))
-                    continue;
+                    if (!TryMapToLocalPoint(mapPoint, out var localPoint))
+                        continue;
 
-                var selected = _selectedObjectId.HasValue && info.StableId == _selectedObjectId.Value;
-                AddQuad(
-                    vh,
-                    localPoint,
-                    selected ? _selectedMarkerSize : _objectMarkerSize,
-                    selected ? _selectedMarkerColor : GetMarkerColor(info)
-                );
+                    var selected = _selectedObjectId.HasValue && info.StableId == _selectedObjectId.Value;
+                    AddQuad(
+                        vh,
+                        localPoint,
+                        selected ? _selectedMarkerSize : _objectMarkerSize,
+                        selected ? _selectedMarkerColor : GetMarkerColor(info)
+                    );
+                }
             }
         }
 

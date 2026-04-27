@@ -297,8 +297,16 @@ public class MinimapManager : MonoBehaviour, IProgressBootable
     {
         _objects.Add(info);
 
-        if (!_objectsById.ContainsKey(info.StableId))
-            _objectsById.Add(info.StableId, info);
+        if (_objectsById.TryAdd(info.StableId, info))
+            return;
+
+        var existing = _objectsById[info.StableId];
+        Debug.LogError(
+            $"Duplicate minimap object stable ID {info.StableId}. " +
+            $"Existing: {existing.Kind}/{existing.PropType} at {existing.Position}. " +
+            $"Duplicate: {info.Kind}/{info.PropType} at {info.Position}. " +
+            "Route selection, goals and prop delta persistence need globally unique stable IDs."
+        );
     }
 
     private Dictionary<int, List<string>> BuildGoalNamesByObjectId()

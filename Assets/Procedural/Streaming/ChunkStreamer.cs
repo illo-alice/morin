@@ -11,6 +11,7 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
     [SerializeField] private Material[] _biomeMaterials;
     [SerializeField] private bool _useMeshColliders = true;
     [SerializeField] private int _cacheExtraChunkMargin = 3;
+    [SerializeField] private ChunkStreamingBarrier _streamingBarrier;
 
     private readonly Dictionary<Vector2Int, ChunkData> _chunks = new();
     private readonly Dictionary<Vector2Int, ProceduralWorkHandle> _chunkWorkHandles = new();
@@ -19,8 +20,32 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
     public void SetPlayer(Transform transform)
     {
         _player = transform;
-        
+
+        if (_player != null && WorldParameters.IsInitialized)
+            _currentChunk = ChunkUtil.PointToChunkIndex(new Vector2(_player.position.x, _player.position.z));
+
+        ProtectChunkImmediately(_currentChunk);
         UpdateChunks();
+        RefreshStreamingBarrier();
+    }
+
+    public IEnumerator PreparePlayerStartRoutine(Transform player, Action<BootProgress> onProgress)
+    {
+        onProgress?.Invoke(new BootProgress(0f, "Preparing player streaming"));
+
+        SetPlayer(player);
+        ProtectChunkImmediately(_currentChunk);
+
+        onProgress?.Invoke(new BootProgress(0.5f, "Streaming barrier active"));
+        yield return new WaitForFixedUpdate();
+
+        ProtectChunkImmediately(_currentChunk);
+        onProgress?.Invoke(new BootProgress(1f, "Streaming barrier ready"));
+    }
+
+    private void Awake()
+    {
+        EnsureStreamingBarrier();
     }
     
     public void Update()
@@ -34,8 +59,17 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
         if (chunkId != _currentChunk)
         {
             _currentChunk = chunkId;
+            ProtectChunkImmediately(_currentChunk);
             UpdateChunks();
         }
+    }
+
+    private void LateUpdate()
+    {
+        if (_player == null || !WorldParameters.IsInitialized)
+            return;
+
+        RefreshStreamingBarrier();
     }
 
     private void UpdateChunks()
@@ -59,6 +93,7 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
             QueueChunkUpdate(chunk);
 
         TrimProceduralCaches();
+        RefreshStreamingBarrier();
     }
 
     private void QueueChunkUpdate(Vector2Int chunk)
@@ -108,14 +143,17 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
             yield return null;
         }
 
-        var propsRoutine = SpawnPropsRoutine(chunkData, isCanceled);
-
-        while (propsRoutine.MoveNext())
-            yield return null;
-
         var lodRoutine = ApplyChunkLodRoutine(chunkData, isCanceled);
 
         while (lodRoutine.MoveNext())
+            yield return null;
+
+        if (isCanceled())
+            yield break;
+
+        var propsRoutine = SpawnPropsRoutine(chunkData, isCanceled);
+
+        while (propsRoutine.MoveNext())
             yield return null;
     }
 
@@ -199,6 +237,8 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
             chunkData.meshCollider.sharedMesh = mesh;
         else
             chunkData.meshCollider.sharedMesh = null;
+
+        RefreshStreamingBarrier();
     }
 
     private void UnloadChunk(Vector2Int chunk)
@@ -210,6 +250,7 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
             return;
 
         chunkData.Destroy();
+        RefreshStreamingBarrier();
     }
 
     private int GetResolutionForChunk(Vector2Int chunk)
@@ -298,6 +339,7 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
 
         var bootChunk = GetBootChunkIndex();
         _currentChunk = bootChunk;
+        ProtectChunkImmediately(bootChunk);
 
         onProgress?.Invoke(new BootProgress(0f, $"Preparing chunk {bootChunk.x}:{bootChunk.y}"));
         yield return null;
@@ -316,6 +358,7 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
             yield break;
         }
 
+        RefreshStreamingBarrier();
         onProgress?.Invoke(new BootProgress(1f, $"Chunk {bootChunk.x}:{bootChunk.y} ready"));
         yield return null;
     }
@@ -323,5 +366,35 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
     private Vector2Int GetBootChunkIndex()
     {
         return WorldParameters.CentralChunk;
+    }
+
+    private void EnsureStreamingBarrier()
+    {
+        if (_streamingBarrier != null)
+            return;
+
+        _streamingBarrier = GetComponentInChildren<ChunkStreamingBarrier>(true);
+
+        if (_streamingBarrier != null)
+            return;
+
+        var barrierObject = new GameObject("Chunk Streaming Barrier");
+        barrierObject.transform.SetParent(transform, false);
+        _streamingBarrier = barrierObject.AddComponent<ChunkStreamingBarrier>();
+    }
+
+    private void RefreshStreamingBarrier()
+    {
+        EnsureStreamingBarrier();
+        _streamingBarrier.Refresh(_chunks);
+    }
+
+    private void ProtectChunkImmediately(Vector2Int chunk)
+    {
+        if (!WorldParameters.IsInitialized || !IsChunkInsideWorld(chunk))
+            return;
+
+        EnsureStreamingBarrier();
+        _streamingBarrier.ProtectChunk(chunk);
     }
 }

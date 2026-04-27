@@ -13,12 +13,14 @@ public class InteractionController : MonoBehaviour
     private void OnEnable()
     {
         _inputActions ??= new InputSystem_Actions();
+        PlayerActions.Interact.started += TryInteractWithCtx;
         PlayerActions.Enable();
     }
 
     private void OnDisable()
     {
         if (_inputActions != null)
+            PlayerActions.Interact.started -= TryInteractWithCtx;
             PlayerActions.Disable();
     }
 
@@ -28,11 +30,8 @@ public class InteractionController : MonoBehaviour
         _inputActions = null;
     }
 
-    private void Update()
+    private void TryInteractWithCtx(InputAction.CallbackContext ctx)
     {
-        if (!PlayerActions.Interact.WasPerformedThisFrame())
-            return;
-
         TryInteract();
     }
 
@@ -48,6 +47,8 @@ public class InteractionController : MonoBehaviour
             QueryTriggerInteraction.UseGlobal
         );
 
+        Debug.DrawRay(origin, direction * _rayDistance, Color.red, 2f);
+        
         if (hits.Length == 0)
             return;
 
@@ -63,6 +64,8 @@ public class InteractionController : MonoBehaviour
             if (interactable == null)
                 continue;
 
+            Debug.Log("Interacting with " + interactable.GetType().Name);
+            
             interactable.Interact();
             return;
         }

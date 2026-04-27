@@ -185,7 +185,8 @@ GameObject:
   - component: {fileID: 3559768491571743708}
   - component: {fileID: 3637892459013578101}
   - component: {fileID: 3195757755497652735}
-  m_Layer: 0
+  - component: {fileID: 4408965619472424408}
+  m_Layer: 8
   m_Name: Player
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -253,7 +254,7 @@ MonoBehaviour:
   _fovSmoothTime: 0.12
   _lockCursor: 1
   _walkSpeed: 5
-  _sprintSpeed: 9
+  _sprintSpeed: 40
   _crouchSpeed: 2.5
   _sprintRampUpSpeed: 3.5
   _sprintRampDownSpeed: 5
@@ -308,7 +309,27 @@ MonoBehaviour:
   _animationRoot: {fileID: 1363122612098809776}
   _start: {fileID: 777100000000000002}
   _end: {fileID: 777100000000000004}
-  _startToEndTime: 0.45
+  _startToEndTime: 0.1
+  _rightHandIk: {fileID: 4060101081188575614}
+  _leftHandIk: {fileID: 1020456554558838707}
+  _playerController: {fileID: 3637892459013578101}
+--- !u!114 &4408965619472424408
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2823241973072791820}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81450450688b3484e9cca5a06e2778ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InteractionController
+  _rayOrigin: {fileID: 3339146953571516668}
+  _rayDistance: 3
+  _interactionMask:
+    serializedVersion: 2
+    m_Bits: 128
 --- !u!1 &4703492271522531155
 GameObject:
   m_ObjectHideFlags: 0
@@ -383,7 +404,7 @@ Camera:
   m_Depth: 0
   m_CullingMask:
     serializedVersion: 2
-    m_Bits: 55
+    m_Bits: 183
   m_RenderingPath: -1
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0
@@ -539,7 +560,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aeda7bfbf984f2a4da5ab4b8967b115d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Animation.Rigging::UnityEngine.Animations.Rigging.TwoBoneIKConstraint
-  m_Weight: 1
+  m_Weight: 0
   m_Data:
     m_Root: {fileID: 8308971959031500056}
     m_Mid: {fileID: 2063124065996634814}
@@ -626,7 +647,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aeda7bfbf984f2a4da5ab4b8967b115d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Animation.Rigging::UnityEngine.Animations.Rigging.TwoBoneIKConstraint
-  m_Weight: 1
+  m_Weight: 0
   m_Data:
     m_Root: {fileID: 7774794010459507141}
     m_Mid: {fileID: 5787731151782145616}
@@ -648,27 +669,83 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 777200000000000002, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.171
+      value: -0.202
       objectReference: {fileID: 0}
     - target: {fileID: 777200000000000002, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.039
+      value: -0.277
       objectReference: {fileID: 0}
     - target: {fileID: 777200000000000002, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.32
+      value: -0.24
+      objectReference: {fileID: 0}
+    - target: {fileID: 777200000000000002, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.5487966
+      objectReference: {fileID: 0}
+    - target: {fileID: 777200000000000002, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.16748625
+      objectReference: {fileID: 0}
+    - target: {fileID: 777200000000000002, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.49175325
+      objectReference: {fileID: 0}
+    - target: {fileID: 777200000000000002, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.6549424
+      objectReference: {fileID: 0}
+    - target: {fileID: 777200000000000002, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: -27.407
+      objectReference: {fileID: 0}
+    - target: {fileID: 777200000000000002, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 301.228
+      objectReference: {fileID: 0}
+    - target: {fileID: 777200000000000002, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: -84.441
       objectReference: {fileID: 0}
     - target: {fileID: 777200000000000004, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.183
+      value: 0.212
       objectReference: {fileID: 0}
     - target: {fileID: 777200000000000004, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.039
+      value: -0.187
       objectReference: {fileID: 0}
     - target: {fileID: 777200000000000004, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.32
+      value: -0.27
+      objectReference: {fileID: 0}
+    - target: {fileID: 777200000000000004, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.251839
+      objectReference: {fileID: 0}
+    - target: {fileID: 777200000000000004, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.27974403
+      objectReference: {fileID: 0}
+    - target: {fileID: 777200000000000004, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.87098974
+      objectReference: {fileID: 0}
+    - target: {fileID: 777200000000000004, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.3157488
+      objectReference: {fileID: 0}
+    - target: {fileID: 777200000000000004, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: -24.15
+      objectReference: {fileID: 0}
+    - target: {fileID: 777200000000000004, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -222.406
+      objectReference: {fileID: 0}
+    - target: {fileID: 777200000000000004, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 45.1
       objectReference: {fileID: 0}
     - target: {fileID: 910000000000000021, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_SizeDelta.x
