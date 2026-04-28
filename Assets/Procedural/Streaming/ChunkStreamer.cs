@@ -5,6 +5,8 @@ using UnityEngine;
 
 public class ChunkStreamer : MonoBehaviour, IProgressBootable
 {
+    private const int SafetyChunkBorder = 1;
+
     [SerializeField] private int _bootSequenceNumber = 2;
     [SerializeField] private Boot _boot;
     [SerializeField] private Transform _player;
@@ -17,16 +19,17 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
     private readonly Dictionary<Vector2Int, ProceduralWorkHandle> _chunkWorkHandles = new();
     private Vector2Int _currentChunk = new(-1, -1);
 
+    public Vector2Int CurrentChunk => _currentChunk;
+
     public void SetPlayer(Transform transform)
     {
         _player = transform;
 
-        if (_player != null && WorldParameters.IsInitialized)
-            _currentChunk = ChunkUtil.PointToChunkIndex(new Vector2(_player.position.x, _player.position.z));
+        if (_player == null || !WorldParameters.IsInitialized)
+            return;
 
-        ProtectChunkImmediately(_currentChunk);
+        _currentChunk = ChunkUtil.PointToChunkIndex(new Vector2(_player.position.x, _player.position.z));
         UpdateChunks();
-        RefreshStreamingBarrier();
     }
 
     public IEnumerator PreparePlayerStartRoutine(Transform player, Action<BootProgress> onProgress)
@@ -34,20 +37,10 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
         onProgress?.Invoke(new BootProgress(0f, "Preparing player streaming"));
 
         SetPlayer(player);
-        ProtectChunkImmediately(_currentChunk);
-
-        onProgress?.Invoke(new BootProgress(0.5f, "Streaming barrier active"));
-        yield return new WaitForFixedUpdate();
-
-        ProtectChunkImmediately(_currentChunk);
-        onProgress?.Invoke(new BootProgress(1f, "Streaming barrier ready"));
+        onProgress?.Invoke(new BootProgress(1f, "Player streaming ready"));
+        yield return null;
     }
 
-    private void Awake()
-    {
-        EnsureStreamingBarrier();
-    }
-    
     public void Update()
     {
         if (!_boot.Finished || _player == null || !WorldParameters.IsInitialized)
@@ -59,17 +52,8 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
         if (chunkId != _currentChunk)
         {
             _currentChunk = chunkId;
-            ProtectChunkImmediately(_currentChunk);
             UpdateChunks();
         }
-    }
-
-    private void LateUpdate()
-    {
-        if (_player == null || !WorldParameters.IsInitialized)
-            return;
-
-        RefreshStreamingBarrier();
     }
 
     private void UpdateChunks()
@@ -125,7 +109,50 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
                 result.Add(chunk);
         }
 
+        AddSafetyBorderChunks(result);
         return result;
+    }
+
+    private void AddSafetyBorderChunks(HashSet<Vector2Int> chunks)
+    {
+        if (chunks.Count == 0)
+            return;
+
+        var worldLastChunk = WorldParameters.WorldDimension - 1;
+        var safetyChunks = new List<Vector2Int>();
+
+        foreach (var chunk in chunks)
+        {
+            if (chunk.x == 0)
+                safetyChunks.Add(new Vector2Int(chunk.x - SafetyChunkBorder, chunk.y));
+
+            if (chunk.x == worldLastChunk)
+                safetyChunks.Add(new Vector2Int(chunk.x + SafetyChunkBorder, chunk.y));
+
+            if (chunk.y == 0)
+                safetyChunks.Add(new Vector2Int(chunk.x, chunk.y - SafetyChunkBorder));
+
+            if (chunk.y == worldLastChunk)
+                safetyChunks.Add(new Vector2Int(chunk.x, chunk.y + SafetyChunkBorder));
+
+            if (chunk.x == 0 && chunk.y == 0)
+                safetyChunks.Add(new Vector2Int(chunk.x - SafetyChunkBorder, chunk.y - SafetyChunkBorder));
+
+            if (chunk.x == 0 && chunk.y == worldLastChunk)
+                safetyChunks.Add(new Vector2Int(chunk.x - SafetyChunkBorder, chunk.y + SafetyChunkBorder));
+
+            if (chunk.x == worldLastChunk && chunk.y == 0)
+                safetyChunks.Add(new Vector2Int(chunk.x + SafetyChunkBorder, chunk.y - SafetyChunkBorder));
+
+            if (chunk.x == worldLastChunk && chunk.y == worldLastChunk)
+                safetyChunks.Add(new Vector2Int(chunk.x + SafetyChunkBorder, chunk.y + SafetyChunkBorder));
+        }
+
+        for (var i = 0; i < safetyChunks.Count; i++)
+        {
+            if (IsChunkStreamable(safetyChunks[i]))
+                chunks.Add(safetyChunks[i]);
+        }
     }
 
     private IEnumerator StreamOrUpdateChunkRoutine(Vector2Int index, System.Func<bool> isCanceled)
@@ -163,6 +190,10 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
             yield break;
 
         chunkData.propsSpawned = true;
+
+        if (!IsChunkInsideWorld(chunkData.index))
+            yield break;
+
         PropData[] props = null;
         var propsRoutine = ChunkUtil.GetPropsByChunkIdRoutine(chunkData.index, value => props = value, isCanceled);
 
@@ -250,7 +281,6 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
             return;
 
         chunkData.Destroy();
-        RefreshStreamingBarrier();
     }
 
     private int GetResolutionForChunk(Vector2Int chunk)
@@ -287,13 +317,41 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
 
     private bool IsChunkRequired(Vector2Int chunk)
     {
-        if (!IsChunkInsideWorld(chunk))
+        if (!IsChunkStreamable(chunk))
             return false;
 
         var viewDistance = Mathf.Max(0, WorldParameters.ViewDistance);
 
-        return Mathf.Abs(chunk.x - _currentChunk.x) <= viewDistance &&
-               Mathf.Abs(chunk.y - _currentChunk.y) <= viewDistance;
+        if (IsChunkInsideWorld(chunk))
+        {
+            return Mathf.Abs(chunk.x - _currentChunk.x) <= viewDistance &&
+                   Mathf.Abs(chunk.y - _currentChunk.y) <= viewDistance;
+        }
+
+        var worldLastChunk = WorldParameters.WorldDimension - 1;
+        var xIsNegativeSafetyBorder = chunk.x == -SafetyChunkBorder;
+        var xIsSafetyBorder = chunk.x == WorldParameters.WorldDimension;
+        var yIsNegativeSafetyBorder = chunk.y == -SafetyChunkBorder;
+        var yIsSafetyBorder = chunk.y == WorldParameters.WorldDimension;
+        var xNegativeBorderRequired = _currentChunk.x - viewDistance <= 0;
+        var xBorderRequired = _currentChunk.x + viewDistance >= worldLastChunk;
+        var yNegativeBorderRequired = _currentChunk.y - viewDistance <= 0;
+        var yBorderRequired = _currentChunk.y + viewDistance >= worldLastChunk;
+        var yInsideView = chunk.y >= _currentChunk.y - viewDistance && chunk.y <= _currentChunk.y + viewDistance;
+        var xInsideView = chunk.x >= _currentChunk.x - viewDistance && chunk.x <= _currentChunk.x + viewDistance;
+        var xBorderMatches = (xIsNegativeSafetyBorder && xNegativeBorderRequired) || (xIsSafetyBorder && xBorderRequired);
+        var yBorderMatches = (yIsNegativeSafetyBorder && yNegativeBorderRequired) || (yIsSafetyBorder && yBorderRequired);
+
+        if ((xIsNegativeSafetyBorder || xIsSafetyBorder) && (yIsNegativeSafetyBorder || yIsSafetyBorder))
+            return xBorderMatches && yBorderMatches;
+
+        if (xIsNegativeSafetyBorder || xIsSafetyBorder)
+            return xBorderMatches && yInsideView;
+
+        if (yIsNegativeSafetyBorder || yIsSafetyBorder)
+            return yBorderMatches && xInsideView;
+
+        return false;
     }
 
     private void TrimProceduralCaches()
@@ -323,6 +381,16 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
                chunk.y < WorldParameters.WorldDimension;
     }
 
+    private bool IsChunkStreamable(Vector2Int chunk)
+    {
+        var streamableDimension = WorldParameters.WorldDimension + SafetyChunkBorder;
+
+        return chunk.x >= -SafetyChunkBorder &&
+               chunk.y >= -SafetyChunkBorder &&
+               chunk.x < streamableDimension &&
+               chunk.y < streamableDimension;
+    }
+
     public int BootSequenceNumber => _bootSequenceNumber;
     public void Boot()
     {
@@ -339,7 +407,6 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
 
         var bootChunk = GetBootChunkIndex();
         _currentChunk = bootChunk;
-        ProtectChunkImmediately(bootChunk);
 
         onProgress?.Invoke(new BootProgress(0f, $"Preparing chunk {bootChunk.x}:{bootChunk.y}"));
         yield return null;
@@ -358,7 +425,6 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
             yield break;
         }
 
-        RefreshStreamingBarrier();
         onProgress?.Invoke(new BootProgress(1f, $"Chunk {bootChunk.x}:{bootChunk.y} ready"));
         yield return null;
     }
@@ -383,18 +449,27 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
         _streamingBarrier = barrierObject.AddComponent<ChunkStreamingBarrier>();
     }
 
-    private void RefreshStreamingBarrier()
+    public void RefreshStreamingBarrier()
     {
         EnsureStreamingBarrier();
         _streamingBarrier.Refresh(_chunks);
     }
 
-    private void ProtectChunkImmediately(Vector2Int chunk)
+    public IEnumerator PrepareBootBarrierRoutine(Action<BootProgress> onProgress)
     {
-        if (!WorldParameters.IsInitialized || !IsChunkInsideWorld(chunk))
-            return;
+        if (!WorldParameters.IsInitialized)
+        {
+            onProgress?.Invoke(new BootProgress(1f, "Streaming barrier skipped"));
+            yield break;
+        }
 
-        EnsureStreamingBarrier();
-        _streamingBarrier.ProtectChunk(chunk);
+        var bootChunk = GetBootChunkIndex();
+        _currentChunk = bootChunk;
+
+        onProgress?.Invoke(new BootProgress(0f, $"Preparing barrier for chunk {bootChunk.x}:{bootChunk.y}"));
+        RefreshStreamingBarrier();
+
+        onProgress?.Invoke(new BootProgress(1f, $"Barrier for chunk {bootChunk.x}:{bootChunk.y} ready"));
+        yield return null;
     }
 }

@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class PlayerSpawner : MonoBehaviour, IProgressBootable
 {
-    [SerializeField] private int _bootSequenceNumber = 3;
+    [SerializeField] private int _bootSequenceNumber = 6;
     [SerializeField] private GameObject _prefab;
     [SerializeField] private Vector3 _spawnOffset;
     [SerializeField] private ChunkStreamer _chunkStreamer;
@@ -23,7 +23,7 @@ public class PlayerSpawner : MonoBehaviour, IProgressBootable
     
     public void Boot()
     {
-        throw new Exception("Boot not implemented");
+        StartCoroutine(BootRoutine(null));
     }
 
     public IEnumerator BootRoutine(Action<BootProgress> onProgress)
@@ -33,13 +33,12 @@ public class PlayerSpawner : MonoBehaviour, IProgressBootable
 
         var player = Spawn();
         SetPlayerMovementBlocked(player, true);
+        onProgress?.Invoke(new BootProgress(0.5f, "Player spawned"));
 
         if (_chunkStreamer != null)
         {
-            yield return _chunkStreamer.PreparePlayerStartRoutine(
-                player.transform,
-                progress => onProgress?.Invoke(new BootProgress(0.25f + progress.Value * 0.5f, progress.Message))
-            );
+            yield return _chunkStreamer.PreparePlayerStartRoutine(player.transform,
+                progress => onProgress?.Invoke(new BootProgress(0.5f + progress.Value * 0.25f, progress.Message)));
         }
         else
         {

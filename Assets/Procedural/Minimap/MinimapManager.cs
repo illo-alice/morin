@@ -39,25 +39,17 @@ public class MinimapManager : MonoBehaviour, IProgressBootable
     private readonly List<MinimapObjectInfo> _objects = new();
     private readonly Dictionary<int, MinimapObjectInfo> _objectsById = new();
 
-    private void Awake()
-    {
-        if (Instance != null && Instance != this)
-        {
-            Debug.LogWarning($"Multiple {nameof(MinimapManager)} instances found. Using {Instance.name}, disabling {name}.");
-            enabled = false;
-            return;
-        }
-
-        Instance = this;
-    }
-
     public void Boot()
     {
-        Generate();
+        if (TryRegisterInstance())
+            Generate();
     }
 
     public IEnumerator BootRoutine(Action<BootProgress> onProgress)
     {
+        if (!TryRegisterInstance())
+            yield break;
+
         onProgress?.Invoke(new BootProgress(0f, "Generating minimap"));
 
         yield return GenerateRoutine(progress =>
@@ -71,6 +63,9 @@ public class MinimapManager : MonoBehaviour, IProgressBootable
 
     public void Generate()
     {
+        if (!TryRegisterInstance())
+            return;
+
         if (_generationRoutine != null)
             StopCoroutine(_generationRoutine);
 
@@ -206,6 +201,19 @@ public class MinimapManager : MonoBehaviour, IProgressBootable
 
         ClearRegionHighlightTextureCache();
         DestroyGeneratedTextures();
+    }
+
+    private bool TryRegisterInstance()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Debug.LogWarning($"Multiple {nameof(MinimapManager)} instances found. Using {Instance.name}, disabling {name}.");
+            enabled = false;
+            return false;
+        }
+
+        Instance = this;
+        return true;
     }
 
     private void SetBaseMapMode(MinimapBaseMapMode mode, bool notify)

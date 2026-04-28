@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using System.Collections;
+using System;
 using UnityEngine;
 
-public class ChunkStreamingBarrier : MonoBehaviour
+public class ChunkStreamingBarrier : MonoBehaviour, IProgressBootable
 {
     private enum Edge
     {
@@ -12,12 +14,18 @@ public class ChunkStreamingBarrier : MonoBehaviour
     }
 
     [SerializeField, Min(1f)] private float _height = 80f;
+    [SerializeField, Min(0f)] private float _downDepth = 10f;
     [SerializeField, Min(0.05f)] private float _thickness = 2f;
     [SerializeField, Min(0f)] private float _inset = 2f;
     [SerializeField] private string _playerLayerName = "Player";
     [SerializeField] private string _barrierLayerName = "StreamingBarrier";
+    [SerializeField] private int _bootSequenceNumber = 5;
+    [SerializeField] private ChunkStreamer _chunkStreamer;
 
     private readonly List<BoxCollider> _walls = new();
+    private bool _layerCollisionsConfigured;
+
+    public int BootSequenceNumber => _bootSequenceNumber;
 
     private int BarrierLayer
     {
@@ -28,13 +36,38 @@ public class ChunkStreamingBarrier : MonoBehaviour
         }
     }
 
-    private void Awake()
+    public void Boot()
     {
-        ConfigureLayerCollisions();
+        StartCoroutine(BootRoutine(null));
+    }
+
+    public IEnumerator BootRoutine(Action<BootProgress> onProgress)
+    {
+        EnsureConfigured();
+
+        if (_chunkStreamer == null)
+            _chunkStreamer = GetComponentInParent<ChunkStreamer>();
+
+        if (_chunkStreamer != null)
+        {
+            yield return _chunkStreamer.PrepareBootBarrierRoutine(onProgress);
+            yield break;
+        }
+
+        if (!WorldParameters.IsInitialized)
+        {
+            onProgress?.Invoke(new BootProgress(1f, "Streaming barrier skipped"));
+            yield break;
+        }
+
+        onProgress?.Invoke(new BootProgress(1f, "Streaming barrier ready"));
+        yield return null;
     }
 
     public void Refresh(IReadOnlyDictionary<Vector2Int, ChunkData> chunks)
     {
+        EnsureConfigured();
+
         if (chunks == null || chunks.Count == 0 || !WorldParameters.IsInitialized)
         {
             DisableFrom(0);
@@ -68,17 +101,16 @@ public class ChunkStreamingBarrier : MonoBehaviour
         Physics.SyncTransforms();
     }
 
-    public void ProtectChunk(Vector2Int chunk)
+    private void EnsureConfigured()
     {
-        if (!WorldParameters.IsInitialized)
+        if (_chunkStreamer == null)
+            _chunkStreamer = GetComponentInParent<ChunkStreamer>();
+
+        if (_layerCollisionsConfigured)
             return;
 
-        EnableWall(0, chunk, Edge.Left);
-        EnableWall(1, chunk, Edge.Right);
-        EnableWall(2, chunk, Edge.Down);
-        EnableWall(3, chunk, Edge.Up);
-        DisableFrom(4);
-        Physics.SyncTransforms();
+        ConfigureLayerCollisions();
+        _layerCollisionsConfigured = true;
     }
 
     private void ConfigureLayerCollisions()
@@ -111,7 +143,8 @@ public class ChunkStreamingBarrier : MonoBehaviour
         var chunkSize = WorldParameters.ChunkSize;
         var originX = chunk.x * chunkSize;
         var originZ = chunk.y * chunkSize;
-        var halfHeight = _height * 0.5f;
+        var colliderHeight = _height + _downDepth;
+        var centerY = (_height - _downDepth) * 0.5f;
         var layer = BarrierLayer;
 
         wall.gameObject.layer = layer;
@@ -120,20 +153,20 @@ public class ChunkStreamingBarrier : MonoBehaviour
         switch (edge)
         {
             case Edge.Left:
-                wall.transform.position = new Vector3(originX + _inset, halfHeight, originZ + chunkSize * 0.5f);
-                wall.size = new Vector3(_thickness, _height, chunkSize);
+                wall.transform.position = new Vector3(originX + _inset, centerY, originZ + chunkSize * 0.5f);
+                wall.size = new Vector3(_thickness, colliderHeight, chunkSize);
                 break;
             case Edge.Right:
-                wall.transform.position = new Vector3(originX + chunkSize - _inset, halfHeight, originZ + chunkSize * 0.5f);
-                wall.size = new Vector3(_thickness, _height, chunkSize);
+                wall.transform.position = new Vector3(originX + chunkSize - _inset, centerY, originZ + chunkSize * 0.5f);
+                wall.size = new Vector3(_thickness, colliderHeight, chunkSize);
                 break;
             case Edge.Down:
-                wall.transform.position = new Vector3(originX + chunkSize * 0.5f, halfHeight, originZ + _inset);
-                wall.size = new Vector3(chunkSize, _height, _thickness);
+                wall.transform.position = new Vector3(originX + chunkSize * 0.5f, centerY, originZ + _inset);
+                wall.size = new Vector3(chunkSize, colliderHeight, _thickness);
                 break;
             case Edge.Up:
-                wall.transform.position = new Vector3(originX + chunkSize * 0.5f, halfHeight, originZ + chunkSize - _inset);
-                wall.size = new Vector3(chunkSize, _height, _thickness);
+                wall.transform.position = new Vector3(originX + chunkSize * 0.5f, centerY, originZ + chunkSize - _inset);
+                wall.size = new Vector3(chunkSize, colliderHeight, _thickness);
                 break;
         }
     }

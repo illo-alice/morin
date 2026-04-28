@@ -11,10 +11,15 @@ public class Boot : MonoBehaviour
     public bool Finished { get; private set; }
     private List<IBootable> _bootables;
 
-    private void Awake()
+    private void Start()
+    {
+        CollectBootables();
+        StartCoroutine(BootRoutine());
+    }
+
+    private void CollectBootables()
     {
         _bootables = GetComponentsInChildren<IBootable>().ToList();
-
         _bootables.Sort((first, second) =>
         {
             if (first.BootSequenceNumber > second.BootSequenceNumber)
@@ -28,12 +33,6 @@ public class Boot : MonoBehaviour
 
             return 0;
         });
-
-    }
-
-    private void Start()
-    {
-        StartCoroutine(BootRoutine());
     }
 
     private IEnumerator BootRoutine()

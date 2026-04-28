@@ -96,5 +96,6 @@ public enum PlayerActivityKind
 {
     None,
     Backpack,
+    Inventory,
     Minimap,
 }
