@@ -75,6 +75,7 @@ public static class ProceduralPropDeltaUtility
                 continue;
 
             var key = CreateKey(instanceId, deltaId, behaviours[i].GetType());
+            handler.SetId(key);
 
             if (handler.TryCaptureDelta(out var deltaJson))
                 PropDeltaStore.Set(key, deltaJson);
@@ -93,6 +94,7 @@ public static class ProceduralPropDeltaUtility
                 continue;
 
             var key = CreateKey(instanceId, deltaId, behaviours[i].GetType());
+            handler.SetId(key);
 
             if (PropDeltaStore.TryGet(key, out var deltaJson))
                 handler.ApplyDelta(deltaJson);

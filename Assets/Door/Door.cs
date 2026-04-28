@@ -12,8 +12,15 @@ public class Door : MonoBehaviour, IInteractable, IPropDeltaHandler
     public UnityEvent<DoorState, bool> OnStateChanged;
     
     private DoorState _state = DoorState.Close;
+    private PropDeltaKey _deltaId;
     
     public DoorState State => _state;
+    public PropDeltaKey DeltaId => _deltaId;
+
+    public void SetId(PropDeltaKey id)
+    {
+        _deltaId = id;
+    }
     
     public void Interact()
     {

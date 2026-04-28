@@ -52,7 +52,7 @@ public class PreGeneratorBoot : MonoBehaviour, IProgressBootable
         OnDataReady.Invoke(data);
     }
     
-    public void EndPreGeneration()
+    public void ClearAllocatedForData()
     {
         currentData = null;
     }

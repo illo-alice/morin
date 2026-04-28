@@ -11,6 +11,16 @@ public static class PersistentWorldObjectUtility
 
     private static int _nextWorldObjectId = 1;
 
+    public static PersistentWorldObject Spawn(
+        GameObject sourcePrefab,
+        Vector3 position,
+        Quaternion rotation,
+        int preferredId = 0)
+    {
+        var instance = UnityEngine.Object.Instantiate(sourcePrefab, position, rotation);
+        return RegisterSpawned(instance, sourcePrefab, preferredId);
+    }
+
     public static PersistentWorldObject RegisterSpawned(
         GameObject instance,
         GameObject sourcePrefab,

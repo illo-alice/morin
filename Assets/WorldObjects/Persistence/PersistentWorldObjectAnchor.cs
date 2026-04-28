@@ -9,9 +9,16 @@ public class PersistentWorldObjectAnchor : MonoBehaviour, IPropDeltaHandler
     }
 
     [SerializeField, HideInInspector] private int _worldObjectId;
+    private PropDeltaKey _deltaId;
 
     public int WorldObjectId => _worldObjectId;
+    public PropDeltaKey DeltaId => _deltaId;
     public bool HasWorldObject => _worldObjectId > 0 && PersistentWorldObjectUtility.Exists(_worldObjectId);
+
+    public void SetId(PropDeltaKey id)
+    {
+        _deltaId = id;
+    }
 
     public PersistentWorldObject RegisterSpawned(GameObject instance, GameObject sourcePrefab)
     {

@@ -3,6 +3,60 @@ using UnityEngine;
 
 public static class BuildingUtil
 {
+    public static BuildingData GetBuildingByStableId(int stableId)
+    {
+        return TryGetBuildingByStableId(stableId, out var buildingData) ? buildingData : null;
+    }
+
+    public static bool TryGetBuildingByStableId(int stableId, out BuildingData buildingData)
+    {
+        buildingData = null;
+
+        var dimension = WorldParameters.WorldDimension;
+
+        for (var x = 0; x < dimension; x++)
+        for (var y = 0; y < dimension; y++)
+        {
+            if (TryGetBuildingByStableId(x, y, stableId, out buildingData))
+                return true;
+        }
+
+        return false;
+    }
+
+    public static BuildingData GetBuildingByStableId(Vector2Int chunkId, int stableId)
+    {
+        return TryGetBuildingByStableId(chunkId, stableId, out var buildingData) ? buildingData : null;
+    }
+
+    public static bool TryGetBuildingByStableId(Vector2Int chunkId, int stableId, out BuildingData buildingData)
+    {
+        return TryGetBuildingByStableId(chunkId.x, chunkId.y, stableId, out buildingData);
+    }
+
+    public static BuildingData GetBuildingByStableId(int chunkX, int chunkY, int stableId)
+    {
+        return TryGetBuildingByStableId(chunkX, chunkY, stableId, out var buildingData) ? buildingData : null;
+    }
+
+    public static bool TryGetBuildingByStableId(int chunkX, int chunkY, int stableId, out BuildingData buildingData)
+    {
+        buildingData = null;
+
+        var props = ChunkUtil.GetPropsByChunkId(chunkX, chunkY, PropType.Building);
+
+        for (var propIndex = 0; propIndex < props.Length; propIndex++)
+        {
+            if (props[propIndex].stableId != stableId)
+                continue;
+
+            buildingData = CreateBuildingData(chunkX, chunkY, propIndex, props[propIndex]);
+            return true;
+        }
+
+        return false;
+    }
+
     public static List<BuildingData> GetBuildingsByChunkId(Vector2Int chunkId)
     {
         return GetBuildingsByChunkId(chunkId.x, chunkId.y);
