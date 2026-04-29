@@ -41,17 +41,37 @@ public static class BuildingUtil
 
     public static bool TryGetBuildingByStableId(int chunkX, int chunkY, int stableId, out BuildingData buildingData)
     {
+        return TryGetBuildingByStableId(chunkX, chunkY, ChunkUtil.GetPropsByChunkId(chunkX, chunkY), stableId, out buildingData);
+    }
+
+    public static bool TryGetBuildingByStableId(
+        int chunkX,
+        int chunkY,
+        PropData[] props,
+        int stableId,
+        out BuildingData buildingData)
+    {
         buildingData = null;
 
-        var props = ChunkUtil.GetPropsByChunkId(chunkX, chunkY, PropType.Building);
+        if (props == null)
+            return false;
 
-        for (var propIndex = 0; propIndex < props.Length; propIndex++)
+        var buildingPropIndex = 0;
+
+        for (var i = 0; i < props.Length; i++)
         {
-            if (props[propIndex].stableId != stableId)
+            var prop = props[i];
+
+            if (prop.PropType != PropType.Building)
                 continue;
 
-            buildingData = CreateBuildingData(chunkX, chunkY, propIndex, props[propIndex]);
-            return true;
+            if (prop.stableId == stableId)
+            {
+                buildingData = CreateBuildingData(chunkX, chunkY, buildingPropIndex, prop);
+                return true;
+            }
+
+            buildingPropIndex++;
         }
 
         return false;
@@ -62,13 +82,35 @@ public static class BuildingUtil
         return GetBuildingsByChunkId(chunkId.x, chunkId.y);
     }
 
+    public static List<BuildingData> GetBuildingsByChunkId(Vector2Int chunkId, PropData[] props)
+    {
+        return GetBuildingsByChunkId(chunkId.x, chunkId.y, props);
+    }
+
     public static List<BuildingData> GetBuildingsByChunkId(int x, int y)
     {
-        var props = ChunkUtil.GetPropsByChunkId(x, y, PropType.Building);
-        var result = new List<BuildingData>(props.Length);
+        return GetBuildingsByChunkId(x, y, ChunkUtil.GetPropsByChunkId(x, y));
+    }
 
-        for (var propIndex = 0; propIndex < props.Length; propIndex++)
-            result.Add(CreateBuildingData(x, y, propIndex, props[propIndex]));
+    public static List<BuildingData> GetBuildingsByChunkId(int x, int y, PropData[] props)
+    {
+        var result = new List<BuildingData>();
+
+        if (props == null)
+            return result;
+
+        var buildingPropIndex = 0;
+
+        for (var i = 0; i < props.Length; i++)
+        {
+            var prop = props[i];
+
+            if (prop.PropType != PropType.Building)
+                continue;
+
+            result.Add(CreateBuildingData(x, y, buildingPropIndex, prop));
+            buildingPropIndex++;
+        }
 
         return result;
     }

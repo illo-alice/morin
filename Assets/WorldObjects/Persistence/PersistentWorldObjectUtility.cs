@@ -11,6 +11,15 @@ public static class PersistentWorldObjectUtility
 
     private static int _nextWorldObjectId = 1;
 
+    public static void Clear()
+    {
+        RecordsById.Clear();
+        RecordIdsByChunk.Clear();
+        LoadedRootsByChunk.Clear();
+        LiveObjectsById.Clear();
+        _nextWorldObjectId = 1;
+    }
+
     public static PersistentWorldObject Spawn(
         GameObject sourcePrefab,
         Vector3 position,

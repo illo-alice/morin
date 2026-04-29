@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -6,8 +7,12 @@ using UnityEngine.UI;
 [RequireComponent(typeof(CanvasGroup))]
 public class InventoryItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
+    public static event Action<bool> DragStateChanged;
+
     [SerializeField] private Image image;
     [SerializeField] private TextMeshProUGUI countText;
+
+    private static InventoryItem _activeDraggedItem;
 
     private CanvasGroup _canvasGroup;
     private RectTransform _rectTransform;
@@ -17,6 +22,7 @@ public class InventoryItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
     private RectTransform _dragRoot;
 
     public InventorySlot OwnerSlot { get; private set; }
+    public static bool IsAnyItemDragging => _activeDraggedItem != null;
 
     private void Awake()
     {
@@ -72,6 +78,8 @@ public class InventoryItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         if (OwnerSlot == null || OwnerSlot.SlotData == null || OwnerSlot.SlotData.IsEmpty)
             return;
 
+        SetActiveDrag(this);
+
         _parentBeforeDrag = transform.parent;
         _parentAfterDrag = _parentBeforeDrag;
 
@@ -105,6 +113,17 @@ public class InventoryItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
 
         transform.SetParent(_parentAfterDrag, false);
         transform.localPosition = Vector3.zero;
+        ClearActiveDrag(this);
+    }
+
+    private void OnDisable()
+    {
+        ClearActiveDrag(this);
+    }
+
+    private void OnDestroy()
+    {
+        ClearActiveDrag(this);
     }
 
     private void UpdateDragPosition(PointerEventData eventData)
@@ -126,5 +145,23 @@ public class InventoryItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         }
 
         _rectTransform.position = eventData.position;
+    }
+
+    private static void SetActiveDrag(InventoryItem item)
+    {
+        if (_activeDraggedItem == item)
+            return;
+
+        _activeDraggedItem = item;
+        DragStateChanged?.Invoke(true);
+    }
+
+    private static void ClearActiveDrag(InventoryItem item)
+    {
+        if (_activeDraggedItem != item)
+            return;
+
+        _activeDraggedItem = null;
+        DragStateChanged?.Invoke(false);
     }
 }

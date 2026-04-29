@@ -3,16 +3,18 @@ using System.Collections.Generic;
 
 public class Recipe
 {
-    public List<IngredientDefinition> items = new();
+    public List<IngredientData> items = new();
     
     public struct Key : IEquatable<Key>
     {
+        public BiomeType biomeType;
         public MobType mobType;
         public SpiritType spiritType;
         public MobLevel mobLevel;
 
-        public Key(MobType mobType, SpiritType spiritType, MobLevel mobLevel)
+        public Key(BiomeType biomeType, MobType mobType, SpiritType spiritType, MobLevel mobLevel)
         {
+            this.biomeType = biomeType;
             this.mobType = mobType;
             this.spiritType = spiritType;
             this.mobLevel = mobLevel;
@@ -20,7 +22,10 @@ public class Recipe
 
         public bool Equals(Key other)
         {
-            return mobType == other.mobType && spiritType == other.spiritType && mobLevel == other.mobLevel;
+            return biomeType == other.biomeType &&
+                   mobType == other.mobType &&
+                   spiritType == other.spiritType &&
+                   mobLevel == other.mobLevel;
         }
 
         public override bool Equals(object obj)
@@ -30,7 +35,12 @@ public class Recipe
 
         public override int GetHashCode()
         {
-            return HashCode.Combine((int)mobType, (int)spiritType, (int)mobLevel);
+            return RandomUtil.Hash((int)biomeType, (int)mobType, (int)spiritType, (int)mobLevel);
+        }
+
+        public int GetDeterministicHash()
+        {
+            return RandomUtil.Hash((int)biomeType, (int)mobType, (int)spiritType, (int)mobLevel);
         }
     }
 }

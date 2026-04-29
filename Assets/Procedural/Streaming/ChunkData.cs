@@ -4,6 +4,7 @@ using UnityEngine;
 public sealed class ChunkData
 {
     private readonly Dictionary<int, Mesh> _meshesByResolution = new();
+    private readonly Dictionary<int, BuildingData> _buildingsByStableId = new();
 
     public readonly Vector2Int index;
     public readonly GameObject gameObject;
@@ -15,6 +16,7 @@ public sealed class ChunkData
 
     public int currentResolution = -1;
     public bool propsSpawned;
+    public PropData[] props;
 
     public ChunkData(Vector2Int index, Transform parent)
     {
@@ -64,6 +66,27 @@ public sealed class ChunkData
             return;
 
         _meshesByResolution.Add(resolution, mesh);
+    }
+
+    public void StoreProps(PropData[] props)
+    {
+        this.props = props;
+        _buildingsByStableId.Clear();
+
+        var buildings = BuildingUtil.GetBuildingsByChunkId(index, props);
+
+        for (var i = 0; i < buildings.Count; i++)
+        {
+            var building = buildings[i];
+
+            if (!_buildingsByStableId.ContainsKey(building.stableId))
+                _buildingsByStableId.Add(building.stableId, building);
+        }
+    }
+
+    public bool TryGetBuildingByStableId(int stableId, out BuildingData buildingData)
+    {
+        return _buildingsByStableId.TryGetValue(stableId, out buildingData);
     }
 
     public void Destroy()

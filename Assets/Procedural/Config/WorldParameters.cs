@@ -37,6 +37,8 @@ public static class WorldParameters
     {
         _config = config;
         ChunkUtil.ClearCaches();
+        PropDeltaStore.Clear();
+        PersistentWorldObjectUtility.Clear();
     }
 
     public static int GetTerrainLodResolution(int chunkDistance)

@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class InventorySlot : MonoBehaviour, IDropHandler
+public class InventorySlot : MonoBehaviour, IDropHandler, IPointerEnterHandler, IPointerExitHandler, IPointerMoveHandler
 {
     [SerializeField] private Image backgroundImage;
     [SerializeField] private Color selectedColor = new(0.5f, 0f, 0.31f, 1f);
@@ -13,7 +13,9 @@ public class InventorySlot : MonoBehaviour, IDropHandler
 
     private SlotData _slotData;
     private InventoryItem _currentItemView;
+    private InventoryTooltip _tooltip;
     private bool _refreshQueued;
+    private bool _isPointerInside;
 
     public SlotData SlotData => _slotData;
 
@@ -25,6 +27,8 @@ public class InventorySlot : MonoBehaviour, IDropHandler
 
     public void OnDrop(PointerEventData eventData)
     {
+        HideTooltip();
+
         if (_slotData == null)
             return;
 
@@ -57,20 +61,15 @@ public class InventorySlot : MonoBehaviour, IDropHandler
 
         if (_slotData.IsEmpty)
         {
-            if (_currentItemView != null)
-                _currentItemView.gameObject.SetActive(false);
+            DestroyCurrentItemView();
 
             return;
         }
 
-        if (_currentItemView == null)
-            _currentItemView = inventoryItemView;
+        EnsureItemView();
 
         if (_currentItemView == null)
             return;
-
-        if (!_currentItemView.gameObject.activeSelf)
-            _currentItemView.gameObject.SetActive(true);
 
         _currentItemView.SetOwnerSlot(this);
         _currentItemView.transform.SetParent(itemRoot, false);
@@ -84,6 +83,32 @@ public class InventorySlot : MonoBehaviour, IDropHandler
             backgroundImage.color = selectedColor;
     }
 
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        _isPointerInside = true;
+        ShowTooltip(eventData);
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        _isPointerInside = false;
+        HideTooltip();
+    }
+
+    public void OnPointerMove(PointerEventData eventData)
+    {
+        if (!_isPointerInside)
+            return;
+
+        if (_tooltip == null || !_tooltip.gameObject.activeSelf)
+        {
+            ShowTooltip(eventData);
+            return;
+        }
+
+        _tooltip.SetPosition(eventData.position);
+    }
+
     public void Deselect()
     {
         if (backgroundImage != null)
@@ -95,7 +120,30 @@ public class InventorySlot : MonoBehaviour, IDropHandler
         backgroundImage = background;
         itemRoot = root;
         inventoryItemView = itemView;
-        _currentItemView = itemView;
+
+        if (inventoryItemView != null)
+            inventoryItemView.gameObject.SetActive(false);
+    }
+
+    private void EnsureItemView()
+    {
+        if (_currentItemView != null)
+            return;
+
+        if (inventoryItemView == null)
+            return;
+
+        _currentItemView = Instantiate(inventoryItemView, itemRoot);
+        _currentItemView.gameObject.SetActive(true);
+    }
+
+    private void DestroyCurrentItemView()
+    {
+        if (_currentItemView == null)
+            return;
+
+        Destroy(_currentItemView.gameObject);
+        _currentItemView = null;
     }
 
     private void MoveFrom(InventorySlot sourceSlot, InventoryItem draggedItem)
@@ -111,12 +159,10 @@ public class InventorySlot : MonoBehaviour, IDropHandler
             if (!sourceData.TryTransferTo(targetData, sourceData.State.Count, out var transferredCount) || transferredCount <= 0)
                 return;
 
-            sourceSlot._currentItemView = null;
-            _currentItemView = draggedItem;
-            draggedItem.SetOwnerSlot(this);
-            draggedItem.SetParentAfterDrag(itemRoot);
-            sourceSlot.RequestRefresh();
+            draggedItem.SetParentAfterDrag(sourceSlot.itemRoot);
+            Destroy(draggedItem.gameObject);
             RequestRefresh();
+            sourceSlot.RequestRefresh();
             return;
         }
 
@@ -124,28 +170,17 @@ public class InventorySlot : MonoBehaviour, IDropHandler
         {
             sourceData.TryTransferTo(targetData, sourceData.State.Count, out _);
             draggedItem.SetParentAfterDrag(sourceSlot.itemRoot);
-            sourceSlot.RequestRefresh();
+            Destroy(draggedItem.gameObject);
             RequestRefresh();
+            sourceSlot.RequestRefresh();
             return;
         }
 
-        var targetView = _currentItemView;
         sourceData.SwapWith(targetData);
-        sourceSlot._currentItemView = targetView;
-        _currentItemView = draggedItem;
-
-        if (targetView != null)
-        {
-            targetView.SetOwnerSlot(sourceSlot);
-            targetView.SetParentAfterDrag(sourceSlot.itemRoot);
-            targetView.transform.SetParent(sourceSlot.itemRoot, false);
-            targetView.transform.localPosition = Vector3.zero;
-        }
-
-        draggedItem.SetOwnerSlot(this);
-        draggedItem.SetParentAfterDrag(itemRoot);
-        sourceSlot.RequestRefresh();
+        draggedItem.SetParentAfterDrag(sourceSlot.itemRoot);
+        Destroy(draggedItem.gameObject);
         RequestRefresh();
+        sourceSlot.RequestRefresh();
     }
 
     private IEnumerator RefreshNextFrame()
@@ -153,5 +188,24 @@ public class InventorySlot : MonoBehaviour, IDropHandler
         yield return null;
         _refreshQueued = false;
         RefreshVisualImmediate();
+    }
+
+    private void ShowTooltip(PointerEventData eventData)
+    {
+        if (_slotData == null || _slotData.IsEmpty || eventData == null)
+            return;
+
+        _tooltip = InventoryTooltip.Instance;
+
+        if (_tooltip == null)
+            return;
+
+        _tooltip.Show(_slotData.State.ItemData, _slotData.State.Count, eventData.position);
+    }
+
+    private void HideTooltip()
+    {
+        if (_tooltip != null)
+            _tooltip.Hide();
     }
 }

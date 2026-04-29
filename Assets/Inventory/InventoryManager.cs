@@ -15,6 +15,7 @@ public class InventoryManager : MonoBehaviour
     private InputSystem_Actions _input;
     private int _selectedSlotIndex = -1;
     private float _scrollAccumulator;
+    private bool _hasActiveActivity;
 
     public IReadOnlyList<SlotData> InventoryData => _inventoryData;
     public int SelectedSlotIndex => _selectedSlotIndex;
@@ -36,7 +37,15 @@ public class InventoryManager : MonoBehaviour
         _input ??= new InputSystem_Actions();
         _input.UI.ScrollWheel.performed -= OnScroll;
         _input.UI.ScrollWheel.performed += OnScroll;
+        _input.UI.SelectSlot1.performed -= OnSelectSlot1;
+        _input.UI.SelectSlot1.performed += OnSelectSlot1;
+        _input.UI.SelectSlot2.performed -= OnSelectSlot2;
+        _input.UI.SelectSlot2.performed += OnSelectSlot2;
+        _input.UI.SelectSlot3.performed -= OnSelectSlot3;
+        _input.UI.SelectSlot3.performed += OnSelectSlot3;
         _input.UI.Enable();
+
+        SubscribeActivityManager();
     }
 
     private void OnDisable()
@@ -45,7 +54,12 @@ public class InventoryManager : MonoBehaviour
             return;
 
         _input.UI.ScrollWheel.performed -= OnScroll;
+        _input.UI.SelectSlot1.performed -= OnSelectSlot1;
+        _input.UI.SelectSlot2.performed -= OnSelectSlot2;
+        _input.UI.SelectSlot3.performed -= OnSelectSlot3;
         _input.UI.Disable();
+
+        UnsubscribeActivityManager();
     }
 
     private void OnDestroy()
@@ -113,7 +127,15 @@ public class InventoryManager : MonoBehaviour
 
     public void SelectSlot(int index)
     {
+        SelectSlot(index, false);
+    }
+
+    private void SelectSlot(int index, bool force)
+    {
         if (index < startingSlotIndex || index > endSlotIndex || index < 0 || index >= uiSlots.Count)
+            return;
+
+        if (!force && !CanChangeSelectedSlot())
             return;
 
         if (_selectedSlotIndex >= 0 && _selectedSlotIndex < uiSlots.Count)
@@ -208,7 +230,7 @@ public class InventoryManager : MonoBehaviour
         endSlotIndex = Mathf.Clamp(endSlotIndex, 0, Mathf.Max(0, uiSlots.Count - 1));
 
         if (uiSlots.Count > 0)
-            SelectSlot(Mathf.Clamp(startingSlotIndex, 0, uiSlots.Count - 1));
+            SelectSlot(Mathf.Clamp(startingSlotIndex, 0, uiSlots.Count - 1), true);
     }
 
     private static void TryAddToSlot(SlotData slot, IItemData itemData, ref int remaining, ref int addedCount)
@@ -225,6 +247,12 @@ public class InventoryManager : MonoBehaviour
 
     private void OnScroll(InputAction.CallbackContext context)
     {
+        if (!CanChangeSelectedSlot())
+        {
+            _scrollAccumulator = 0f;
+            return;
+        }
+
         var delta = context.ReadValue<Vector2>().y;
 
         if (Mathf.Approximately(delta, 0f))
@@ -244,5 +272,49 @@ public class InventoryManager : MonoBehaviour
             SelectNextSlot();
             _scrollAccumulator += threshold;
         }
+    }
+
+    private void OnSelectSlot1(InputAction.CallbackContext context)
+    {
+        SelectSlot(startingSlotIndex);
+    }
+
+    private void OnSelectSlot2(InputAction.CallbackContext context)
+    {
+        SelectSlot(startingSlotIndex + 1);
+    }
+
+    private void OnSelectSlot3(InputAction.CallbackContext context)
+    {
+        SelectSlot(startingSlotIndex + 2);
+    }
+
+    private bool CanChangeSelectedSlot()
+    {
+        return !_hasActiveActivity;
+    }
+
+    private void SubscribeActivityManager()
+    {
+        var manager = PlayerActivityManager.Instance;
+        _hasActiveActivity = manager.HasActiveActivity;
+        manager.OnActiveActivityChanged.RemoveListener(OnActiveActivityChanged);
+        manager.OnActiveActivityChanged.AddListener(OnActiveActivityChanged);
+    }
+
+    private void UnsubscribeActivityManager()
+    {
+        if (!PlayerActivityManager.HasInstance)
+            return;
+
+        PlayerActivityManager.Current.OnActiveActivityChanged.RemoveListener(OnActiveActivityChanged);
+    }
+
+    private void OnActiveActivityChanged(PlayerActivityKind activityKind)
+    {
+        _hasActiveActivity = activityKind != PlayerActivityKind.None;
+
+        if (_hasActiveActivity)
+            _scrollAccumulator = 0f;
     }
 }

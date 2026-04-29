@@ -7,9 +7,7 @@ public class RecipeGenerator : MonoBehaviour, IBuildingBootable
     [SerializeField] private int _weakSize = 3;
     [SerializeField] private int _normalSize = 6;
     [SerializeField] private int _strongSize = 9;
-    [SerializeField] private IngredientDefinition[] _ingredientDefinitions;
     
-    private List<IngredientDefinition> _spawnableDefinitions = new();
     private Dictionary<Recipe.Key, Recipe> _recipes = new();
     private ProceduralPropInstanceId _propInstanceId;
     private BuildingData _buildingData;
@@ -22,13 +20,12 @@ public class RecipeGenerator : MonoBehaviour, IBuildingBootable
     {
         _buildingData = building.Data;
         _propInstanceId = building.ProceduralPropInstanceId;
-        _currentKey = new Recipe.Key(_buildingData.mobType, _buildingData.spiritType, _buildingData.mobLevel);
-
-        foreach (var definition in _ingredientDefinitions)
-        {
-            if (definition.Spawnable)
-                _spawnableDefinitions.Add(definition);
-        }
+        _currentKey = new Recipe.Key(
+            _buildingData.biomeType,
+            _buildingData.mobType,
+            _buildingData.spiritType,
+            _buildingData.mobLevel
+        );
     }
     
     public Recipe Get(Recipe.Key key)
@@ -46,15 +43,15 @@ public class RecipeGenerator : MonoBehaviour, IBuildingBootable
             _ => throw new ArgumentOutOfRangeException()
         };
 
-        var recipeHash = RandomUtil.Hash(key.GetHashCode(), _propInstanceId.StableId);
-
+        var recipeHash = CreateRecipeSeed(key);
         var recipe = new Recipe();
         
         for (int i = 0; i < size; i++)
         {
-            var definition = GetDefinition(recipeHash, i);
+            var definition = GetDefinition(key.biomeType, recipeHash, i);
             
-            recipe.items.Add(definition);
+            if (definition != null)
+                recipe.items.Add(definition);
         }
         
         _recipes.Add(key, recipe);
@@ -62,10 +59,23 @@ public class RecipeGenerator : MonoBehaviour, IBuildingBootable
         return recipe;
     }
 
-    private IngredientDefinition GetDefinition(int recipeHash, int i)
+    private IngredientData GetDefinition(BiomeType biomeType, int recipeHash, int i)
     {
-        var index = RandomUtil.Range(0, _spawnableDefinitions.Count, recipeHash, i);
+        return IngredientPool.TryGetRandomIngredient(biomeType, recipeHash, i, out var data) ? data : null;
+    }
 
-        return _spawnableDefinitions[index];
+    private int CreateRecipeSeed(Recipe.Key key)
+    {
+        var chunkIndex = _propInstanceId != null ? _propInstanceId.ChunkIndex : Vector2Int.zero;
+        var stableId = _propInstanceId != null ? _propInstanceId.StableId : 0;
+
+        return RandomUtil.Hash(
+            WorldParameters.Seed,
+            chunkIndex.x,
+            chunkIndex.y,
+            stableId,
+            key.GetDeterministicHash(),
+            54001
+        );
     }
 }

@@ -203,6 +203,8 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
         if (isCanceled() || props == null)
             yield break;
 
+        chunkData.StoreProps(props);
+
         for (var i = 0; i < props.Length; i++)
         {
             if (isCanceled())
@@ -228,9 +230,21 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
 
             var instance = Instantiate(prop.Prefab, position, rotation, chunkData.propsRoot);
             ProceduralPropDeltaUtility.InitializePropInstance(instance, chunkData.index, prop.stableId);
+            InitializeBuildings(instance, chunkData);
 
             yield return null;
         }
+    }
+
+    private static void InitializeBuildings(GameObject propInstance, ChunkData chunkData)
+    {
+        if (propInstance == null || chunkData == null)
+            return;
+
+        var buildings = propInstance.GetComponentsInChildren<Building>(true);
+
+        for (var i = 0; i < buildings.Length; i++)
+            buildings[i].Initialize(chunkData);
     }
 
     private IEnumerator ApplyChunkLodRoutine(ChunkData chunkData, System.Func<bool> isCanceled)

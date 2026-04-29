@@ -25,6 +25,11 @@ public static class PropDeltaStore
     {
         DeltasByKey.Remove(key);
     }
+
+    public static void Clear()
+    {
+        DeltasByKey.Clear();
+    }
 }
 
 public readonly struct PropDeltaKey : IEquatable<PropDeltaKey>
