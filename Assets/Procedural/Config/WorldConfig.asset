@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7cde28e401c64f3ea477c0bcd783b92a, type: 3}
   m_Name: WorldConfig
   m_EditorClassIdentifier: Assembly-CSharp::WorldConfig
-  _seed: 666
+  _seed: 123
   _chunkSize: 64
   _worldDimension: 10
   _viewDistance: 1

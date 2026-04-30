@@ -22,7 +22,10 @@ public class IngredientData : IItemData
     public float Scale { get; set; }
     public float Viscosity { get; set; }
     public float BubblesOpacity { get; set; }
+    public float ChanceToChooseCrash { get; set; }
+    public float ChanceToChooseCollect { get; set; }
     public float ChanceToCrash { get; set; }
+    public float ChanceToCollect { get; set; }
     public List<FromIngredientData> From { get; } = new();
 }
 

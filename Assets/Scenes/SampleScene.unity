@@ -6225,8 +6225,12 @@ MonoBehaviour:
   _nameDictionaryJson: {fileID: 4900000, guid: a2baeefd4e250ba469e4f4f757d2dd51, type: 3}
   _defaultPoolSize: 8
   _maxCountInSlot: 8
+  _chanceToChooseCrash: 1
+  _chanceToChooseCollect: 0
   _chanceToCrash: 0.35
-  _maxFromIngredients: 3
+  _chanceToCollect: 0.35
+  _minFromIngredients: 2
+  _maxFromIngredients: 2
   _chanceToGenerateFromExisting: 0.35
   _minLiquidAlpha: 0.75
   _generateIcons: 1

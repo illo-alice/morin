@@ -6,13 +6,19 @@ public class IngredientSpawner : MonoBehaviour, IPropDeltaHandler, IBuildingBoot
 {
     [SerializeField] private List<Transform> _spawnPoints;
     [SerializeField] private RecipeGenerator _recipeGenerator;
-    [SerializeField, Min(0f)] private float _overflowSpawnRadius = 0.25f;
-    [SerializeField, Min(0f)] private float _overflowSpawnHeightStep = 0.02f;
 
     private int _spawnedCount;
     private int _spawnSeed;
+    private readonly HashSet<int> _spawnedSlots = new();
+    private readonly HashSet<int> _usedSpawnPointIndices = new();
 
     public int SequenceNumber => 1;
+
+    private enum IngredientSpawnMethod
+    {
+        Crash,
+        Collect
+    }
 
     private void OnDestroy()
     {
@@ -30,7 +36,7 @@ public class IngredientSpawner : MonoBehaviour, IPropDeltaHandler, IBuildingBoot
 
     public bool TryCaptureDelta(out string deltaJson)
     {
-        if (_spawnedCount == 0)
+        if (_spawnedSlots.Count == 0)
         {
             deltaJson = null;
             return false;
@@ -38,7 +44,8 @@ public class IngredientSpawner : MonoBehaviour, IPropDeltaHandler, IBuildingBoot
 
         var delta = new IngredientSpawnerDelta
         {
-            spawnedCount = _spawnedCount
+            spawnedSlots = ToArray(_spawnedSlots),
+            usedSpawnPointIndices = ToArray(_usedSpawnPointIndices)
         };
 
         deltaJson = JsonUtility.ToJson(delta);
@@ -48,11 +55,26 @@ public class IngredientSpawner : MonoBehaviour, IPropDeltaHandler, IBuildingBoot
     public void ApplyDelta(string deltaJson)
     {
         _spawnedCount = 0;
+        _spawnedSlots.Clear();
+        _usedSpawnPointIndices.Clear();
 
         if (!string.IsNullOrEmpty(deltaJson))
         {
             var delta = JsonUtility.FromJson<IngredientSpawnerDelta>(deltaJson);
-            _spawnedCount = delta.spawnedCount;
+
+            AddRange(_spawnedSlots, delta.spawnedSlots);
+            AddRange(_usedSpawnPointIndices, delta.usedSpawnPointIndices);
+
+            if (_spawnedSlots.Count == 0 && delta.spawnedCount > 0)
+            {
+                for (var i = 0; i < delta.spawnedCount; i++)
+                    _spawnedSlots.Add(i);
+            }
+
+            if (_usedSpawnPointIndices.Count == 0 && _spawnedSlots.Count > 0)
+                RestoreUsedSpawnPointsFromSpawnedSlots();
+
+            _spawnedCount = _spawnedSlots.Count;
         }
     }
 
@@ -65,14 +87,19 @@ public class IngredientSpawner : MonoBehaviour, IPropDeltaHandler, IBuildingBoot
         if (_spawnPoints == null || _spawnPoints.Count == 0)
             return -1;
 
-        var count = _spawnPoints.Count;
-        var offset = RandomUtil.Range(0, count, _spawnSeed, 61001);
-        var step = RandomUtil.Range(1, count, _spawnSeed, 61002);
+        var availableSpawnPoints = new List<int>();
 
-        while (GreatestCommonDivisor(step, count) != 1)
-            step++;
+        for (var i = 0; i < _spawnPoints.Count; i++)
+        {
+            if (_spawnPoints[i] != null && !_usedSpawnPointIndices.Contains(i))
+                availableSpawnPoints.Add(i);
+        }
 
-        return (offset + spawnIndex % count * step) % count;
+        if (spawnIndex < 0 || availableSpawnPoints.Count == 0)
+            return -1;
+
+        var availableIndex = RandomUtil.Range(0, availableSpawnPoints.Count, _spawnSeed, spawnIndex, 61001);
+        return availableSpawnPoints[availableIndex];
     }
 
     private List<IngredientData> GetSpawnItems(Recipe recipe, int recipeCount)
@@ -88,7 +115,7 @@ public class IngredientSpawner : MonoBehaviour, IPropDeltaHandler, IBuildingBoot
             {
                 var ingredients = new List<IngredientData>();
                 var recipeSeedIndex = RandomUtil.Hash(recipeIteration, recipeItemIndex);
-                SplitIngredient(recipe.items[recipeItemIndex], recipeSeedIndex, 0, ingredients);
+                ResolveSpawnIngredient(recipe.items[recipeItemIndex], recipeSeedIndex, 0, ingredients);
 
                 for (var i = 0; i < ingredients.Count; i++)
                     spawnItems.Add(ingredients[i]);
@@ -98,7 +125,7 @@ public class IngredientSpawner : MonoBehaviour, IPropDeltaHandler, IBuildingBoot
         return spawnItems;
     }
 
-    private void SplitIngredient(
+    private void ResolveSpawnIngredient(
         IngredientData ingredientData,
         int recipeIndex,
         int salt,
@@ -107,14 +134,61 @@ public class IngredientSpawner : MonoBehaviour, IPropDeltaHandler, IBuildingBoot
         if (ingredientData == null)
             return;
 
-        var shouldCrash = ingredientData.From.Count > 0 &&
-                          RandomUtil.Value01(_spawnSeed, recipeIndex, salt) < ingredientData.ChanceToCrash;
+        var method = ChooseSpawnMethod(ingredientData, recipeIndex, salt);
 
-        if (!shouldCrash)
-        {
-            result.Add(ingredientData);
+        if (TryApplySpawnMethod(method, ingredientData, recipeIndex, salt, result))
             return;
-        }
+
+        var alternative = method == IngredientSpawnMethod.Crash
+            ? IngredientSpawnMethod.Collect
+            : IngredientSpawnMethod.Crash;
+
+        if (TryApplySpawnMethod(alternative, ingredientData, recipeIndex, salt, result))
+            return;
+
+        result.Add(ingredientData);
+    }
+
+    private IngredientSpawnMethod ChooseSpawnMethod(IngredientData ingredientData, int recipeIndex, int salt)
+    {
+        if (ingredientData == null)
+            return IngredientSpawnMethod.Crash;
+
+        var crashChance = Mathf.Max(0f, ingredientData.ChanceToChooseCrash);
+        var collectChance = Mathf.Max(0f, ingredientData.ChanceToChooseCollect);
+        var totalChance = crashChance + collectChance;
+
+        if (totalChance <= 0f)
+            return IngredientSpawnMethod.Crash;
+
+        var value = RandomUtil.Value01(_spawnSeed, recipeIndex, salt, 70001) * totalChance;
+        return value < crashChance ? IngredientSpawnMethod.Crash : IngredientSpawnMethod.Collect;
+    }
+
+    private bool TryApplySpawnMethod(
+        IngredientSpawnMethod method,
+        IngredientData ingredientData,
+        int recipeIndex,
+        int salt,
+        List<IngredientData> result)
+    {
+        if (method == IngredientSpawnMethod.Collect)
+            return TryCollectIngredient(ingredientData, recipeIndex, salt, result);
+
+        return TryCrashIngredient(ingredientData, recipeIndex, salt, result);
+    }
+
+    private bool TryCrashIngredient(
+        IngredientData ingredientData,
+        int recipeIndex,
+        int salt,
+        List<IngredientData> result)
+    {
+        if (ingredientData == null || ingredientData.From.Count == 0)
+            return false;
+
+        if (RandomUtil.Value01(_spawnSeed, recipeIndex, salt, 70002) >= ingredientData.ChanceToCrash)
+            return false;
 
         for (var i = 0; i < ingredientData.From.Count; i++)
         {
@@ -123,14 +197,67 @@ public class IngredientSpawner : MonoBehaviour, IPropDeltaHandler, IBuildingBoot
             for (var count = 0; count < fromIngredient.count; count++)
             {
                 var nextSalt = RandomUtil.Hash(salt, i, count);
-                SplitIngredient(fromIngredient.ingredient, recipeIndex, nextSalt, result);
+                ResolveSpawnIngredient(fromIngredient.ingredient, recipeIndex, nextSalt, result);
             }
         }
+
+        return true;
+    }
+
+    private bool TryCollectIngredient(
+        IngredientData ingredientData,
+        int recipeIndex,
+        int salt,
+        List<IngredientData> result)
+    {
+        if (ingredientData == null)
+            return false;
+
+        if (RandomUtil.Value01(_spawnSeed, recipeIndex, salt, 70003) >= ingredientData.ChanceToCollect)
+            return false;
+
+        var candidates = GetCollectCandidates(ingredientData);
+
+        if (candidates.Count == 0)
+            return false;
+
+        var candidateIndex = RandomUtil.Range(0, candidates.Count, _spawnSeed, recipeIndex, salt, 70004);
+        result.Add(candidates[candidateIndex]);
+        return true;
+    }
+
+    private static List<IngredientData> GetCollectCandidates(IngredientData ingredientData)
+    {
+        var candidates = new List<IngredientData>();
+
+        if (ingredientData == null)
+            return candidates;
+
+        var pool = IngredientPool.GetPool(ingredientData.BiomeType);
+
+        for (var i = 0; i < pool.Length; i++)
+        {
+            var candidate = pool[i];
+
+            if (candidate == null || candidate == ingredientData)
+                continue;
+
+            for (var fromIndex = 0; fromIndex < candidate.From.Count; fromIndex++)
+            {
+                if (candidate.From[fromIndex].ingredient != ingredientData)
+                    continue;
+
+                candidates.Add(candidate);
+                break;
+            }
+        }
+
+        return candidates;
     }
 
     private void TrySpawn(int spawnIndex, IngredientData ingredientData)
     {
-        if (spawnIndex < _spawnedCount)
+        if (_spawnedSlots.Contains(spawnIndex))
             return;
 
         var spawnPointIndex = GetSpawnPointIndex(spawnIndex);
@@ -139,20 +266,39 @@ public class IngredientSpawner : MonoBehaviour, IPropDeltaHandler, IBuildingBoot
             return;
 
         var spawnPoint = _spawnPoints[spawnPointIndex];
-        var persistentId = CreatePersistentId(spawnIndex);
-        var position = GetSpawnPosition(spawnPoint, spawnIndex);
+        var persistentId = CreatePersistentIngredientId(spawnIndex);
 
         IngredientPool.SpawnIngredient(
             ingredientData,
-            position,
+            spawnPoint.position,
             spawnPoint.rotation,
             _spawnSeed,
             spawnIndex,
             persistentId
         );
 
-        _spawnedCount++;
+        _spawnedSlots.Add(spawnIndex);
+        _usedSpawnPointIndices.Add(spawnPointIndex);
+        _spawnedCount = _spawnedSlots.Count;
         ProceduralPropDeltaUtility.SaveFor(gameObject);
+    }
+
+    private int CreatePersistentIngredientId(int spawnIndex)
+    {
+        return Mathf.Max(1, RandomUtil.Hash(_spawnSeed, spawnIndex, 87001) & int.MaxValue);
+    }
+
+    private void RestoreUsedSpawnPointsFromSpawnedSlots()
+    {
+        var slots = ToArray(_spawnedSlots);
+
+        for (var i = 0; i < slots.Length; i++)
+        {
+            var spawnPointIndex = GetSpawnPointIndex(slots[i]);
+
+            if (spawnPointIndex >= 0)
+                _usedSpawnPointIndices.Add(spawnPointIndex);
+        }
     }
 
     private static int CreateSpawnSeed(Building building)
@@ -165,47 +311,28 @@ public class IngredientSpawner : MonoBehaviour, IPropDeltaHandler, IBuildingBoot
         return RandomUtil.Hash(WorldParameters.Seed, id.ChunkIndex.x, id.ChunkIndex.y, id.StableId, 53001);
     }
 
-    private int CreatePersistentId(int spawnIndex)
-    {
-        return 1 + (RandomUtil.Hash(_spawnSeed, spawnIndex, 53002) & int.MaxValue) % (int.MaxValue - 1);
-    }
-
-    private Vector3 GetSpawnPosition(Transform spawnPoint, int spawnIndex)
-    {
-        var position = spawnPoint.position;
-
-        if (_spawnPoints == null || _spawnPoints.Count == 0)
-            return position;
-
-        var cycle = spawnIndex / _spawnPoints.Count;
-
-        if (cycle <= 0 || _overflowSpawnRadius <= 0f)
-            return position;
-
-        var angle = RandomUtil.Value01(_spawnSeed, spawnIndex, 62001) * Mathf.PI * 2f;
-        var radius = _overflowSpawnRadius * cycle;
-        var offset = new Vector3(Mathf.Cos(angle) * radius, _overflowSpawnHeightStep * cycle, Mathf.Sin(angle) * radius);
-        return position + offset;
-    }
-
-    private static int GreatestCommonDivisor(int first, int second)
-    {
-        first = Mathf.Abs(first);
-        second = Mathf.Abs(second);
-
-        while (second != 0)
-        {
-            var remainder = first % second;
-            first = second;
-            second = remainder;
-        }
-
-        return Mathf.Max(1, first);
-    }
-
     [Serializable]
     private struct IngredientSpawnerDelta
     {
         public int spawnedCount;
+        public int[] spawnedSlots;
+        public int[] usedSpawnPointIndices;
+    }
+
+    private static int[] ToArray(HashSet<int> values)
+    {
+        var result = new int[values.Count];
+        values.CopyTo(result);
+        Array.Sort(result);
+        return result;
+    }
+
+    private static void AddRange(HashSet<int> target, int[] source)
+    {
+        if (target == null || source == null)
+            return;
+
+        for (var i = 0; i < source.Length; i++)
+            target.Add(source[i]);
     }
 }

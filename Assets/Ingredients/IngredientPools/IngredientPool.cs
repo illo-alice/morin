@@ -12,7 +12,11 @@ public class IngredientPool : MonoBehaviour, IProgressBootable
     [SerializeField] private TextAsset _nameDictionaryJson;
     [SerializeField, Min(1)] private int _defaultPoolSize = 8;
     [SerializeField, Min(1)] private int _maxCountInSlot = 8;
+    [SerializeField, Range(0f, 1f)] private float _chanceToChooseCrash = 1f;
+    [SerializeField, Range(0f, 1f)] private float _chanceToChooseCollect = 0f;
     [SerializeField, Range(0f, 1f)] private float _chanceToCrash = 0.35f;
+    [SerializeField, Range(0f, 1f)] private float _chanceToCollect = 0.35f;
+    [SerializeField, Min(1)] private int _minFromIngredients = 1;
     [SerializeField, Min(1)] private int _maxFromIngredients = 3;
     [SerializeField, Range(0f, 1f)] private float _chanceToGenerateFromExisting = 0.35f;
     [SerializeField, Range(0f, 1f)] private float _minLiquidAlpha = 0.75f;
@@ -30,6 +34,11 @@ public class IngredientPool : MonoBehaviour, IProgressBootable
     public static IReadOnlyDictionary<BiomeType, IngredientData[]> IngredientDataByBiome => DataByBiome;
     public static IReadOnlyList<IngredientFlaskHolder> FlaskPrefabs => Instance?._flaskPrefabs;
     public int BootSequenceNumber => _bootSequenceNumber;
+
+    private void OnValidate()
+    {
+        _maxFromIngredients = Mathf.Max(_minFromIngredients, _maxFromIngredients);
+    }
 
     private void Awake()
     {
@@ -192,7 +201,10 @@ public class IngredientPool : MonoBehaviour, IProgressBootable
             Scale = RandomUtil.Range(8, 42, seed, 5) / 100f,
             Viscosity = RandomUtil.Range(15, 100, seed, 6) / 100f,
             BubblesOpacity = RandomUtil.Range(0, 85, seed, 7) / 100f,
-            ChanceToCrash = Mathf.Clamp01(_chanceToCrash)
+            ChanceToChooseCrash = Mathf.Clamp01(_chanceToChooseCrash),
+            ChanceToChooseCollect = Mathf.Clamp01(_chanceToChooseCollect),
+            ChanceToCrash = Mathf.Clamp01(_chanceToCrash),
+            ChanceToCollect = Mathf.Clamp01(_chanceToCollect)
         };
 
         TryGenerateFrom(data, existing, seed);
@@ -201,24 +213,31 @@ public class IngredientPool : MonoBehaviour, IProgressBootable
 
     private void TryGenerateFrom(IngredientData data, List<IngredientData> existing, int seed)
     {
-        if (data == null || existing == null || existing.Count == 0)
+        if (data == null || existing == null)
+            return;
+
+        var minCount = Mathf.Max(1, _minFromIngredients);
+
+        if (existing.Count < minCount)
             return;
 
         if (RandomUtil.Value01(seed, 101) >= _chanceToGenerateFromExisting)
             return;
 
-        var maxCount = Mathf.Min(Mathf.Max(1, _maxFromIngredients), existing.Count);
-        var ingredientCount = RandomUtil.Range(1, maxCount + 1, seed, 102);
+        var maxCount = Mathf.Min(Mathf.Max(minCount, _maxFromIngredients), existing.Count);
+        var ingredientCount = RandomUtil.Range(minCount, maxCount + 1, seed, 102);
+        var candidates = new List<IngredientData>(existing);
 
         for (var i = 0; i < ingredientCount; i++)
         {
-            var source = existing[RandomUtil.Range(0, existing.Count, seed, 103, i)];
-            var count = RandomUtil.Range(1, Mathf.Max(2, _maxFromIngredients + 1), seed, 104, i);
+            var sourceIndex = RandomUtil.Range(0, candidates.Count, seed, 103, i);
+            var source = candidates[sourceIndex];
+            candidates.RemoveAt(sourceIndex);
 
             data.From.Add(new FromIngredientData
             {
                 ingredient = source,
-                count = count
+                count = 1
             });
         }
     }

@@ -1682,8 +1682,6 @@ MonoBehaviour:
   - {fileID: 1602076496611144994}
   - {fileID: 529343949388584123}
   _recipeGenerator: {fileID: 9064369881003776311}
-  _overflowSpawnRadius: 0.25
-  _overflowSpawnHeightStep: 0.02
 --- !u!114 &707667101902583233
 MonoBehaviour:
   m_ObjectHideFlags: 0
