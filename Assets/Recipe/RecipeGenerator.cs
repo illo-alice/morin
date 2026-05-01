@@ -7,6 +7,7 @@ public class RecipeGenerator : MonoBehaviour, IBuildingBootable
     [SerializeField] private int _weakSize = 3;
     [SerializeField] private int _normalSize = 6;
     [SerializeField] private int _strongSize = 9;
+    [SerializeField, TextArea(3, 10)] private string _correctRecipeIngredients;
     
     private Dictionary<Recipe.Key, Recipe> _recipes = new();
     private ProceduralPropInstanceId _propInstanceId;
@@ -26,11 +27,17 @@ public class RecipeGenerator : MonoBehaviour, IBuildingBootable
             _buildingData.spiritType,
             _buildingData.mobLevel
         );
+        UpdateCurrentRecipeIngredients();
     }
     
     public Recipe Get(Recipe.Key key)
     {
-        return _recipes.TryGetValue(key, out var recipe) ? recipe : GenerateRecipe(key);
+        var recipe = _recipes.TryGetValue(key, out var existingRecipe) ? existingRecipe : GenerateRecipe(key);
+
+        if (key.Equals(_currentKey))
+            UpdateCurrentRecipeIngredients(recipe);
+
+        return recipe;
     }
 
     private Recipe GenerateRecipe(Recipe.Key key)
@@ -77,5 +84,33 @@ public class RecipeGenerator : MonoBehaviour, IBuildingBootable
             key.GetDeterministicHash(),
             54001
         );
+    }
+
+    private void UpdateCurrentRecipeIngredients()
+    {
+        UpdateCurrentRecipeIngredients(CurrentRecipe);
+    }
+
+    private void UpdateCurrentRecipeIngredients(Recipe recipe)
+    {
+        if (recipe == null || recipe.items == null || recipe.items.Count == 0)
+        {
+            _correctRecipeIngredients = string.Empty;
+            return;
+        }
+
+        var lines = new string[recipe.items.Count];
+
+        for (var i = 0; i < recipe.items.Count; i++)
+        {
+            var ingredient = recipe.items[i];
+            var ingredientName = string.IsNullOrWhiteSpace(ingredient?.Name)
+                ? $"Ingredient #{ingredient?.Id.ToString() ?? "null"}"
+                : ingredient.Name;
+
+            lines[i] = $"{i + 1}. {ingredientName}";
+        }
+
+        _correctRecipeIngredients = string.Join("\n", lines);
     }
 }

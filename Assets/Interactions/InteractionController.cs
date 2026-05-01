@@ -1,14 +1,33 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class InteractionController : MonoBehaviour
 {
     [SerializeField] private Transform _rayOrigin;
     [SerializeField] private float _rayDistance = 3f;
     [SerializeField] private LayerMask _interactionMask = Physics.DefaultRaycastLayers;
+    [SerializeField] private Camera _uiCamera;
+    [SerializeField] private GraphicRaycaster[] _uiRaycasters;
+    [SerializeField] private bool _autoFindUiRaycasters = true;
 
     private InputSystem_Actions _inputActions;
+    private readonly List<RaycastResult> _uiResults = new();
+    private readonly RaycastHit[] _hoverHits = new RaycastHit[32];
     private InputSystem_Actions.PlayerActions PlayerActions => _inputActions.Player;
+
+    public bool HasHoverHit { get; private set; }
+    public RaycastHit HoverHit { get; private set; }
+    public GameObject HoveredObject { get; private set; }
+    public IInteractable HoveredInteractable { get; private set; }
+    public int HoveredLayer => HoveredObject != null ? HoveredObject.layer : -1;
+
+    private void Update()
+    {
+        RefreshHoverStatus();
+    }
 
     private void OnEnable()
     {
@@ -20,8 +39,10 @@ public class InteractionController : MonoBehaviour
     private void OnDisable()
     {
         if (_inputActions != null)
+        {
             PlayerActions.Interact.started -= TryInteractWithCtx;
             PlayerActions.Disable();
+        }
     }
 
     private void OnDestroy()
@@ -37,37 +58,167 @@ public class InteractionController : MonoBehaviour
 
     private void TryInteract()
     {
+        RefreshHoverStatus();
+
+        if (ShouldPrioritizeWorldInteract() && TryInteractWithWorld())
+            return;
+
+        if (TryInteractWithUi())
+            return;
+
+        TryInteractWithWorld();
+    }
+
+    private bool TryInteractWithWorld()
+    {
+        if (HoveredInteractable == null)
+            return false;
+
+        Debug.Log("Interacting with " + HoveredInteractable.GetType().Name);
+        HoveredInteractable.Interact();
+        return true;
+    }
+
+    private static bool ShouldPrioritizeWorldInteract()
+    {
+        var activityManager = PlayerActivityManager.Current;
+        return activityManager == null || !activityManager.HasActiveActivity;
+    }
+
+    public void RefreshHoverStatus()
+    {
+        HasHoverHit = false;
+        HoverHit = default;
+        HoveredObject = null;
+        HoveredInteractable = null;
+
+        if (_rayOrigin == null)
+            return;
+
         var origin = _rayOrigin.position;
         var direction = _rayOrigin.forward;
-        var hits = Physics.RaycastAll(
+        var hitCount = Physics.RaycastNonAlloc(
             origin,
             direction,
+            _hoverHits,
             Mathf.Max(0f, _rayDistance),
             _interactionMask,
             QueryTriggerInteraction.UseGlobal
         );
 
-        Debug.DrawRay(origin, direction * _rayDistance, Color.red, 2f);
-        
-        if (hits.Length == 0)
+        Debug.DrawRay(origin, direction * _rayDistance, Color.red);
+
+        if (hitCount <= 0)
             return;
 
-        System.Array.Sort(hits, (first, second) => first.distance.CompareTo(second.distance));
+        System.Array.Sort(_hoverHits, 0, hitCount, RaycastHitDistanceComparer.Instance);
 
-        for (var i = 0; i < hits.Length; i++)
+        HoverHit = _hoverHits[0];
+        HoveredObject = HoverHit.collider != null ? HoverHit.collider.gameObject : null;
+        HasHoverHit = HoveredObject != null;
+
+        for (var i = 0; i < hitCount; i++)
         {
-            var interactable = hits[i].collider.GetComponentInParent<IInteractable>();
+            var hitCollider = _hoverHits[i].collider;
+
+            if (hitCollider == null)
+                continue;
+
+            var interactable = hitCollider.GetComponentInParent<IInteractable>();
 
             if (interactable == null)
-                interactable = hits[i].collider.GetComponentInChildren<IInteractable>();
+                interactable = hitCollider.GetComponentInChildren<IInteractable>();
 
             if (interactable == null)
                 continue;
 
-            Debug.Log("Interacting with " + interactable.GetType().Name);
-            
-            interactable.Interact();
+            HoveredInteractable = interactable;
             return;
+        }
+    }
+
+    private bool TryInteractWithUi()
+    {
+        if (EventSystem.current == null)
+            return false;
+
+        var raycasters = GetUiRaycasters();
+
+        if (raycasters == null || raycasters.Length == 0)
+            return false;
+
+        var screenPoint = GetUiScreenPoint();
+        var eventData = new PointerEventData(EventSystem.current)
+        {
+            position = screenPoint
+        };
+
+        _uiResults.Clear();
+
+        for (var i = 0; i < raycasters.Length; i++)
+        {
+            if (raycasters[i] != null && raycasters[i].isActiveAndEnabled)
+                raycasters[i].Raycast(eventData, _uiResults);
+        }
+
+        if (_uiResults.Count == 0)
+            return false;
+
+        _uiResults.Sort((first, second) => first.distance.CompareTo(second.distance));
+
+        for (var i = 0; i < _uiResults.Count; i++)
+        {
+            var target = _uiResults[i].gameObject;
+            var selectable = target.GetComponentInParent<Selectable>();
+
+            if (selectable != null && (!selectable.IsActive() || !selectable.interactable))
+                continue;
+
+            var handled = ExecuteEvents.ExecuteHierarchy(target, eventData, ExecuteEvents.pointerClickHandler);
+
+            if (selectable != null)
+            {
+                EventSystem.current.SetSelectedGameObject(selectable.gameObject, eventData);
+                return true;
+            }
+
+            if (handled)
+                return true;
+        }
+
+        return false;
+    }
+
+    private GraphicRaycaster[] GetUiRaycasters()
+    {
+        if (_uiRaycasters != null && _uiRaycasters.Length > 0)
+            return _uiRaycasters;
+
+        if (!_autoFindUiRaycasters)
+            return _uiRaycasters;
+
+        _uiRaycasters = FindObjectsByType<GraphicRaycaster>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        return _uiRaycasters;
+    }
+
+    private Vector2 GetUiScreenPoint()
+    {
+        var playerCamera = PlayerCamera.instance;
+        var camera = _uiCamera != null ? _uiCamera : playerCamera != null ? playerCamera.Value : Camera.main;
+
+        if (camera != null && _rayOrigin != null)
+            return camera.WorldToScreenPoint(_rayOrigin.position + _rayOrigin.forward * _rayDistance);
+
+        return new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+    }
+
+    private sealed class RaycastHitDistanceComparer : IComparer<RaycastHit>
+    {
+        public static readonly RaycastHitDistanceComparer Instance = new();
+
+        public int Compare(RaycastHit first, RaycastHit second)
+        {
+            return first.distance.CompareTo(second.distance);
         }
     }
 }

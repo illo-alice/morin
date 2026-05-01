@@ -2,9 +2,7 @@ using UnityEngine;
 
 public static class WorldParameters
 {
-    private static WorldConfig _config;
-
-    public static bool IsInitialized => _config != null;
+    public static bool IsInitialized => WorldConfigBoot.Instance != null && WorldConfigBoot.Instance.Config != null;
     public static WorldConfig Config => RequireConfig();
     public static Props Props => RequireConfig().Props;
     public static int Seed => RequireConfig().Seed;
@@ -35,10 +33,10 @@ public static class WorldParameters
 
     public static void Initialize(WorldConfig config)
     {
-        _config = config;
         ChunkUtil.ClearCaches();
         PropDeltaStore.Clear();
         PersistentWorldObjectUtility.Clear();
+        ProceduralWorkScheduler.ResetRuntimeState();
     }
 
     public static int GetTerrainLodResolution(int chunkDistance)
@@ -53,9 +51,11 @@ public static class WorldParameters
 
     private static WorldConfig RequireConfig()
     {
-        if (_config == null)
+        var config = WorldConfigBoot.Instance != null ? WorldConfigBoot.Instance.Config : null;
+
+        if (config == null)
             throw new System.InvalidOperationException($"{nameof(WorldParameters)} must be initialized with {nameof(WorldConfig)} before use.");
 
-        return _config;
+        return config;
     }
 }

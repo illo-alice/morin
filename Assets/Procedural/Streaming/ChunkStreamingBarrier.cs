@@ -19,7 +19,7 @@ public class ChunkStreamingBarrier : MonoBehaviour, IProgressBootable
     [SerializeField, Min(0f)] private float _inset = 2f;
     [SerializeField] private string _playerLayerName = "Player";
     [SerializeField] private string _barrierLayerName = "StreamingBarrier";
-    [SerializeField] private int _bootSequenceNumber = 5;
+    [SerializeField] private int _bootSequenceNumber = 6;
     [SerializeField] private ChunkStreamer _chunkStreamer;
 
     private readonly List<BoxCollider> _walls = new();

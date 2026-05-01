@@ -11,6 +11,7 @@ public class MinimapObjectMarkersGraphic : MaskableGraphic
     [SerializeField] private Color _furnaceMarkerColor = new(1f, 0.55f, 0.08f, 1f);
     [SerializeField] private Color _cageMarkerColor = new(0.08f, 0.75f, 1f, 1f);
     [SerializeField] private Color _funnelMarkerColor = new(0.18f, 1f, 0.42f, 1f);
+    [SerializeField] private Color _energyManipulatorMarkerColor = new(0.74f, 0.33f, 1f, 1f);
     [SerializeField] private Color _selectedMarkerColor = new(1f, 0.92f, 0.18f, 1f);
     [SerializeField] private Color _playerMarkerColor = new(0.15f, 0.35f, 1f, 1f);
 
@@ -150,6 +151,8 @@ public class MinimapObjectMarkersGraphic : MaskableGraphic
                 return _cageMarkerColor;
             case PropType.Funnel:
                 return _funnelMarkerColor;
+            case PropType.EnergyManipulator:
+                return _energyManipulatorMarkerColor;
             default:
                 return _selectedMarkerColor;
         }

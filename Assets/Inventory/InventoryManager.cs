@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class InventoryManager : MonoBehaviour
 {
     public static InventoryManager Instance { get; private set; }
+    public event Action<IItemData> SelectedItemChanged;
 
     [SerializeField] private List<InventorySlot> uiSlots = new();
     [SerializeField, Min(0.01f)] private float scrollThreshold = 0.5f;
@@ -19,6 +21,17 @@ public class InventoryManager : MonoBehaviour
 
     public IReadOnlyList<SlotData> InventoryData => _inventoryData;
     public int SelectedSlotIndex => _selectedSlotIndex;
+    public IItemData SelectedItemData
+    {
+        get
+        {
+            if (_selectedSlotIndex < 0 || _selectedSlotIndex >= _inventoryData.Count)
+                return null;
+
+            var slot = _inventoryData[_selectedSlotIndex];
+            return slot.IsEmpty ? null : slot.State.ItemData;
+        }
+    }
 
     private void Awake()
     {
@@ -147,6 +160,7 @@ public class InventoryManager : MonoBehaviour
         _selectedSlotIndex = index;
         _inventoryData[_selectedSlotIndex].Select();
         uiSlots[_selectedSlotIndex].Select();
+        NotifySelectedItemChanged();
     }
 
     public void SelectNextSlot()
@@ -224,6 +238,7 @@ public class InventoryManager : MonoBehaviour
         {
             var slotData = new SlotData();
             _inventoryData.Add(slotData);
+            slotData.State.Changed += OnSlotStateChanged;
             uiSlots[i].Setup(slotData);
         }
 
@@ -316,5 +331,15 @@ public class InventoryManager : MonoBehaviour
 
         if (_hasActiveActivity)
             _scrollAccumulator = 0f;
+    }
+
+    private void OnSlotStateChanged()
+    {
+        NotifySelectedItemChanged();
+    }
+
+    private void NotifySelectedItemChanged()
+    {
+        SelectedItemChanged?.Invoke(SelectedItemData);
     }
 }

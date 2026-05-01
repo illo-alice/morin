@@ -6,7 +6,7 @@ using UnityEngine;
 
 public class IngredientPool : MonoBehaviour, IProgressBootable
 {
-    [SerializeField] private int _bootSequenceNumber = 1;
+    [SerializeField] private int _bootSequenceNumber = 7;
     [SerializeField] private IngredientFlaskHolder[] _flaskPrefabs;
     [SerializeField] private BiomeIngredientPoolConfig[] _biomePools;
     [SerializeField] private TextAsset _nameDictionaryJson;
@@ -25,13 +25,15 @@ public class IngredientPool : MonoBehaviour, IProgressBootable
     [SerializeField] private Camera _iconCamera;
     [SerializeField] private Transform _iconStage;
 
-    private static readonly Dictionary<BiomeType, IngredientData[]> DataByBiome = new();
-    private static readonly Dictionary<int, IngredientData> DataById = new();
+    private readonly Dictionary<BiomeType, IngredientData[]> _dataByBiome = new();
+    private readonly Dictionary<int, IngredientData> _dataById = new();
+    private static readonly IReadOnlyDictionary<BiomeType, IngredientData[]> EmptyDataByBiome =
+        new Dictionary<BiomeType, IngredientData[]>();
 
     private IngredientNameDictionary _nameDictionary;
 
     public static IngredientPool Instance { get; private set; }
-    public static IReadOnlyDictionary<BiomeType, IngredientData[]> IngredientDataByBiome => DataByBiome;
+    public static IReadOnlyDictionary<BiomeType, IngredientData[]> IngredientDataByBiome => Instance != null ? Instance._dataByBiome : EmptyDataByBiome;
     public static IReadOnlyList<IngredientFlaskHolder> FlaskPrefabs => Instance?._flaskPrefabs;
     public int BootSequenceNumber => _bootSequenceNumber;
 
@@ -49,6 +51,9 @@ public class IngredientPool : MonoBehaviour, IProgressBootable
     {
         if (Instance == this)
             Instance = null;
+
+        _dataByBiome.Clear();
+        _dataById.Clear();
     }
 
     public void Boot()
@@ -59,8 +64,8 @@ public class IngredientPool : MonoBehaviour, IProgressBootable
     {
         onProgress?.Invoke(new BootProgress(0f, "Generating ingredients"));
 
-        DataByBiome.Clear();
-        DataById.Clear();
+        _dataByBiome.Clear();
+        _dataById.Clear();
         _nameDictionary = LoadNameDictionary();
 
         var total = Mathf.Max(1, BiomeTypeEnum.Values.Length);
@@ -70,7 +75,7 @@ public class IngredientPool : MonoBehaviour, IProgressBootable
         {
             var biomeType = BiomeTypeEnum.Values[biomeIndex];
             var pool = GenerateBiomePool(biomeType);
-            DataByBiome[biomeType] = pool;
+            _dataByBiome[biomeType] = pool;
 
             for (var i = 0; i < pool.Length; i++)
             {
@@ -88,12 +93,15 @@ public class IngredientPool : MonoBehaviour, IProgressBootable
 
     public static bool TryGetIngredient(int id, out IngredientData data)
     {
-        return DataById.TryGetValue(id, out data);
+        data = null;
+        return Instance != null && Instance._dataById.TryGetValue(id, out data);
     }
 
     public static IngredientData[] GetPool(BiomeType biomeType)
     {
-        return DataByBiome.TryGetValue(biomeType, out var pool) ? pool : Array.Empty<IngredientData>();
+        return Instance != null && Instance._dataByBiome.TryGetValue(biomeType, out var pool)
+            ? pool
+            : Array.Empty<IngredientData>();
     }
 
     public static bool TryGetRandomIngredient(BiomeType biomeType, int seed, int index, out IngredientData data)
@@ -165,7 +173,7 @@ public class IngredientPool : MonoBehaviour, IProgressBootable
             var data = GenerateIngredient(biomeType, config, i, existing);
             result[i] = data;
             existing.Add(data);
-            DataById[data.Id] = data;
+            _dataById[data.Id] = data;
         }
 
         return result;

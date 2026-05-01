@@ -27,6 +27,19 @@ public sealed class ProceduralWorkScheduler : MonoBehaviour
         return handle;
     }
 
+    public static void ResetRuntimeState()
+    {
+        if (_instance == null)
+            return;
+
+        var instance = _instance;
+        instance.CompleteQueuedWork();
+        _instance = null;
+
+        if (instance != null)
+            Destroy(instance.gameObject);
+    }
+
     private static ProceduralWorkScheduler Instance
     {
         get
@@ -50,7 +63,15 @@ public sealed class ProceduralWorkScheduler : MonoBehaviour
         }
 
         _instance = this;
-        DontDestroyOnLoad(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        if (_instance != this)
+            return;
+
+        CompleteQueuedWork();
+        _instance = null;
     }
 
     private void Update()
@@ -87,6 +108,18 @@ public sealed class ProceduralWorkScheduler : MonoBehaviour
         }
 
         return false;
+    }
+
+    private void CompleteQueuedWork()
+    {
+        if (_current != null)
+        {
+            _current.Handle.Complete();
+            _current = null;
+        }
+
+        while (_queue.Count > 0)
+            _queue.Dequeue().Handle.Complete();
     }
 
     private sealed class WorkItem

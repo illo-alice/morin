@@ -53,7 +53,7 @@ public class PersistentWorldObject : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (!Application.isPlaying || !CanPersist)
+        if (!Application.isPlaying || !WorldParameters.IsInitialized || !CanPersist)
             return;
 
         PersistentWorldObjectUtility.UpdateTrackedChunk(this);
@@ -66,7 +66,7 @@ public class PersistentWorldObject : MonoBehaviour
 
         PersistentWorldObjectUtility.UnregisterLive(this);
 
-        if (_skipSaveOnDestroy || !CanPersist)
+        if (_skipSaveOnDestroy || !WorldParameters.IsInitialized || !CanPersist)
             return;
 
         PersistentWorldObjectUtility.Save(this);
@@ -74,6 +74,9 @@ public class PersistentWorldObject : MonoBehaviour
 
     private void RefreshCurrentChunkIndex()
     {
+        if (!WorldParameters.IsInitialized)
+            return;
+
         _currentChunkIndex = ChunkUtil.PointToChunkIndex(new Vector2(transform.position.x, transform.position.z));
         _hasChunkIndex = true;
     }

@@ -7,7 +7,7 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
 {
     private const int SafetyChunkBorder = 1;
 
-    [SerializeField] private int _bootSequenceNumber = 2;
+    [SerializeField] private int _bootSequenceNumber = 5;
     [SerializeField] private Boot _boot;
     [SerializeField] private Transform _player;
     [SerializeField] private Material[] _biomeMaterials;

@@ -15,6 +15,7 @@ public static class MinimapUtil
     private static readonly Color32 FurnaceColor = new(255, 140, 13, 255);
     private static readonly Color32 CageColor = new(26, 217, 255, 255);
     private static readonly Color32 FunnelColor = new(26, 255, 89, 255);
+    private static readonly Color32 EnergyManipulatorColor = new(189, 84, 255, 255);
 
     public static MinimapTextureResult CreateTexture(PreGeneratorData data, MinimapTextureOptions options)
     {
@@ -578,6 +579,8 @@ public static class MinimapUtil
                 return CageColor;
             case PropType.Funnel:
                 return FunnelColor;
+            case PropType.EnergyManipulator:
+                return EnergyManipulatorColor;
             default:
                 return new Color32(255, 255, 255, 255);
         }

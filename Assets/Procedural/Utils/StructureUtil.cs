@@ -15,7 +15,7 @@ public static class StructureUtil
 
         for (var propIndex = 0; propIndex < props.Length; propIndex++)
         {
-            if (PropTypeUtil.IsGoalStructureType(props[propIndex].PropType))
+            if (PropTypeUtil.IsStructureType(props[propIndex].PropType))
                 result.Add(CreateStructureData(props[propIndex]));
         }
 

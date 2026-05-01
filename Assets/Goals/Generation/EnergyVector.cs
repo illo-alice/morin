@@ -39,6 +39,40 @@ public struct EnergyVector
         );
     }
 
+    public EnergyVector Add(EnergyType energyType, float amount)
+    {
+        amount = Mathf.Max(0f, amount);
+
+        switch (energyType)
+        {
+            case EnergyType.Vibe:
+                return new EnergyVector(Vibe + amount, Electric, Smile);
+            case EnergyType.Electric:
+                return new EnergyVector(Vibe, Electric + amount, Smile);
+            case EnergyType.Smile:
+                return new EnergyVector(Vibe, Electric, Smile + amount);
+            default:
+                return this;
+        }
+    }
+
+    public EnergyVector Subtract(EnergyType energyType, float amount)
+    {
+        amount = Mathf.Max(0f, amount);
+
+        switch (energyType)
+        {
+            case EnergyType.Vibe:
+                return new EnergyVector(Mathf.Max(0f, Vibe - amount), Electric, Smile);
+            case EnergyType.Electric:
+                return new EnergyVector(Vibe, Mathf.Max(0f, Electric - amount), Smile);
+            case EnergyType.Smile:
+                return new EnergyVector(Vibe, Electric, Mathf.Max(0f, Smile - amount));
+            default:
+                return this;
+        }
+    }
+
     public static EnergyVector DeterministicBetween(EnergyVector min, EnergyVector max, int stableId, int salt)
     {
         return new EnergyVector(

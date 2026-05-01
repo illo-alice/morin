@@ -3,7 +3,7 @@ using UnityEngine;
 public class BootEnd : MonoBehaviour, IBootable
 {
     [SerializeField] private PreGeneratorBoot _preGeneratorBoot;
-    [SerializeField] private int _bootSequenceNumber;
+    [SerializeField] private int _bootSequenceNumber = 9;
     
     public int BootSequenceNumber => _bootSequenceNumber;
     

@@ -1,0 +1,458 @@
+using System.Collections.Generic;
+using DG.Tweening;
+using LiquidVolumeFX;
+using UnityEngine;
+using UnityEngine.Events;
+
+public class EnergyTube : MonoBehaviour, IInteractable
+{
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+    private static readonly int TintColorId = Shader.PropertyToID("_TintColor");
+    private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+
+    [SerializeField] private RecipeGenerator _recipeGenerator;
+    [SerializeField] private EnergyCollectionPanel _collectionPanel;
+    [SerializeField] private Building _building;
+    [SerializeField] private Transform _loadedIngredientVisualRoot;
+    [SerializeField] private bool _requireHeldVisual = true;
+    [SerializeField] private bool _consumeInventoryItem = true;
+    [SerializeField] private Vector3 _pourEulerAngles = new(180f, 0f, 0f);
+    [SerializeField, Min(0f)] private float _tiltDuration = 0.45f;
+    [SerializeField, Min(0f)] private float _pourDuration = 1.2f;
+    [SerializeField, Min(0f)] private float _despawnDelay = 0.15f;
+    [SerializeField] private EnergyTubeIngredientLoadedEvent _onIngredientLoaded;
+
+    private List<IngredientData> _loadedItems = new();
+    private bool _isAnimatingLoad;
+    private bool _collectionStarted;
+    private Recipe.Key _collectionKey;
+    private int _requiredIngredientCount;
+
+    public readonly UnityEvent<bool> OnIngredientLoaded = new();
+
+    private void Awake()
+    {
+        ResolveReferences();
+    }
+
+    private void OnEnable()
+    {
+        ResolveReferences();
+
+        if (_collectionPanel != null)
+        {
+            _collectionPanel.CollectionStarted += OnCollectionStarted;
+
+            if (_collectionPanel.CollectionStartedState)
+                OnCollectionStarted(_collectionPanel.SelectedKey, _collectionPanel.RequiredIngredientCount);
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (_collectionPanel != null)
+            _collectionPanel.CollectionStarted -= OnCollectionStarted;
+    }
+
+    public bool TryLoad(IngredientData ingredient)
+    {
+        if (!_collectionStarted || ingredient == null)
+            return false;
+
+        if (_requiredIngredientCount > 0 && _loadedItems.Count >= _requiredIngredientCount)
+            return false;
+
+        var expectedIngredient = GetNextExpectedIngredient();
+
+        if (expectedIngredient == null)
+        {
+            Debug.LogWarning($"{nameof(EnergyTube)} cannot load ingredient: next recipe ingredient is missing.", this);
+            return false;
+        }
+
+        if (expectedIngredient.Id != ingredient.Id)
+        {
+            Debug.Log(
+                $"{nameof(EnergyTube)} ignored wrong ingredient. Expected {expectedIngredient.Name}, got {ingredient.Name}.",
+                this);
+            return false;
+        }
+
+        _loadedItems.Add(ingredient);
+        _collectionPanel?.SetProgress(_loadedItems.Count, _requiredIngredientCount);
+        UpdateNextIngredientHint();
+
+        if (_requiredIngredientCount > 0 && _loadedItems.Count >= _requiredIngredientCount)
+        {
+            var matchesRecipe = CheckCollectedRecipe();
+
+            if (matchesRecipe)
+                AddBuildingEnergy();
+
+            CompleteCollection();
+        }
+
+        return true;
+    }
+
+    public void Interact()
+    {
+        if (_isAnimatingLoad)
+            return;
+
+        if (!TryGetSelectedIngredient(out var ingredient))
+            return;
+
+        if (!CanAcceptCollectionIngredient(ingredient))
+            return;
+
+        var loadedView = default(GameObject);
+        var heldIngredientView = InventoryHeldIngredientView.Instance;
+
+        if (heldIngredientView == null)
+            heldIngredientView = FindFirstObjectByType<InventoryHeldIngredientView>();
+
+        if (heldIngredientView != null)
+        {
+            heldIngredientView.TryDetachCurrentIngredientView(
+                ingredient,
+                GetLoadedIngredientVisualRoot(),
+                out loadedView
+            );
+        }
+
+        if (_requireHeldVisual && loadedView == null)
+            return;
+
+        if (_consumeInventoryItem && !TryConsumeSelectedIngredient(ingredient))
+        {
+            if (loadedView != null)
+                Destroy(loadedView);
+
+            return;
+        }
+
+        var loadedIntoCollection = TryLoad(ingredient);
+        PlayLoadAnimation(loadedView, ingredient, loadedIntoCollection);
+    }
+
+    private void PlayLoadAnimation(GameObject loadedView, IngredientData ingredient, bool countedAsRecipeLoad)
+    {
+        if (loadedView == null)
+            return;
+
+        var visualRoot = GetLoadedIngredientVisualRoot();
+        loadedView.transform.localPosition = Vector3.zero;
+        loadedView.transform.localRotation = Quaternion.identity;
+        loadedView.transform.localScale = Vector3.one;
+
+        var particles = loadedView.GetComponentsInChildren<ParticleSystem>(true);
+        var liquidVolume = loadedView.GetComponentInChildren<LiquidVolume>(true);
+        var startRotation = visualRoot.localRotation;
+        var targetRotation = startRotation * Quaternion.Euler(_pourEulerAngles);
+
+        ConfigurePourParticles(particles, ingredient);
+
+        _isAnimatingLoad = true;
+        visualRoot.DOKill();
+
+        var sequence = DOTween.Sequence()
+            .SetTarget(visualRoot)
+            .Append(visualRoot.DOLocalRotateQuaternion(targetRotation, _tiltDuration).SetEase(Ease.InOutSine));
+
+        sequence.AppendCallback(() =>
+        {
+            PlayParticles(particles);
+        });
+
+        if (liquidVolume != null)
+        {
+            sequence.Append(DOTween.To(
+                () => liquidVolume.level,
+                value => liquidVolume.level = value,
+                0f,
+                _pourDuration
+            ).SetEase(Ease.Linear));
+        }
+        else
+        {
+            sequence.AppendInterval(_pourDuration);
+        }
+
+        sequence.AppendCallback(() =>
+        {
+            StopParticles(particles);
+        });
+
+        if (_despawnDelay > 0f)
+            sequence.AppendInterval(_despawnDelay);
+
+        if (countedAsRecipeLoad)
+            sequence.AppendCallback(() => _onIngredientLoaded?.Invoke(loadedView, ingredient));
+
+        sequence.AppendCallback(() =>
+        {
+            if (loadedView != null)
+                Destroy(loadedView);
+        });
+        
+        sequence.AppendCallback(() => visualRoot.rotation = startRotation);
+        sequence.OnComplete(() => _isAnimatingLoad = false);
+        sequence.AppendCallback(() => OnIngredientLoaded.Invoke(countedAsRecipeLoad));
+        sequence.OnKill(() => _isAnimatingLoad = false);
+    }
+
+    private static void ConfigurePourParticles(ParticleSystem[] particles, IngredientData ingredient)
+    {
+        if (particles == null || particles.Length == 0)
+            return;
+
+        var color = ingredient != null ? ingredient.LiquidColor : Color.white;
+        color.a = Mathf.Max(0.65f, color.a);
+
+        for (var i = 0; i < particles.Length; i++)
+        {
+            var particleSystem = particles[i];
+
+            if (particleSystem == null)
+                continue;
+
+            var main = particleSystem.main;
+            main.startColor = new ParticleSystem.MinMaxGradient(color);
+            main.maxParticles = Mathf.Min(main.maxParticles, 120);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.8f);
+
+            var emission = particleSystem.emission;
+            emission.rateOverTime = 24f;
+
+            var colorOverLifetime = particleSystem.colorOverLifetime;
+            colorOverLifetime.enabled = false;
+
+            ApplyParticleRendererColor(particleSystem, color);
+            particleSystem.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            particleSystem.Clear(true);
+        }
+    }
+
+    private static void ApplyParticleRendererColor(ParticleSystem particleSystem, Color color)
+    {
+        var renderer = particleSystem.GetComponent<ParticleSystemRenderer>();
+
+        if (renderer == null || renderer.sharedMaterial == null)
+            return;
+
+        var material = renderer.material;
+
+        SetMaterialColor(material, BaseColorId, color);
+        SetMaterialColor(material, ColorId, color);
+        SetMaterialColor(material, TintColorId, color);
+        SetMaterialColor(material, EmissionColorId, color);
+
+        var propertyBlock = new MaterialPropertyBlock();
+        renderer.GetPropertyBlock(propertyBlock);
+        SetPropertyBlockColor(material, propertyBlock, BaseColorId, color);
+        SetPropertyBlockColor(material, propertyBlock, ColorId, color);
+        SetPropertyBlockColor(material, propertyBlock, TintColorId, color);
+        SetPropertyBlockColor(material, propertyBlock, EmissionColorId, color);
+        renderer.SetPropertyBlock(propertyBlock);
+    }
+
+    private static void SetMaterialColor(Material material, int propertyId, Color color)
+    {
+        if (material != null && material.HasProperty(propertyId))
+            material.SetColor(propertyId, color);
+    }
+
+    private static void SetPropertyBlockColor(Material material, MaterialPropertyBlock propertyBlock, int propertyId, Color color)
+    {
+        if (material != null && propertyBlock != null && material.HasProperty(propertyId))
+            propertyBlock.SetColor(propertyId, color);
+    }
+
+    private static void PlayParticles(ParticleSystem[] particles)
+    {
+        if (particles == null)
+            return;
+
+        for (var i = 0; i < particles.Length; i++)
+        {
+            if (particles[i] != null)
+                particles[i].Play(true);
+        }
+    }
+
+    private static void StopParticles(ParticleSystem[] particles)
+    {
+        if (particles == null)
+            return;
+
+        for (var i = 0; i < particles.Length; i++)
+        {
+            if (particles[i] != null)
+                particles[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+    }
+
+    private Transform GetLoadedIngredientVisualRoot()
+    {
+        return _loadedIngredientVisualRoot != null ? _loadedIngredientVisualRoot : transform;
+    }
+
+    private void ResolveReferences()
+    {
+        if (_collectionPanel == null)
+            _collectionPanel = GetComponentInParent<EnergyCollectionPanel>(true);
+
+        if (_collectionPanel == null)
+            _collectionPanel = FindFirstObjectByType<EnergyCollectionPanel>(FindObjectsInactive.Include);
+
+        if (_recipeGenerator == null)
+            _recipeGenerator = GetComponentInParent<RecipeGenerator>(true);
+
+        if (_recipeGenerator == null)
+            _recipeGenerator = FindFirstObjectByType<RecipeGenerator>(FindObjectsInactive.Include);
+
+        if (_building == null)
+            _building = GetComponentInParent<Building>(true);
+    }
+
+    private void OnCollectionStarted(Recipe.Key key, int requiredIngredientCount)
+    {
+        _loadedItems.Clear();
+        _collectionStarted = true;
+        _collectionKey = key;
+        _requiredIngredientCount = Mathf.Max(0, requiredIngredientCount);
+        _collectionPanel?.SetProgress(0f);
+        UpdateNextIngredientHint();
+    }
+
+    private bool CanAcceptCollectionIngredient(IngredientData ingredient)
+    {
+        if (ingredient == null)
+            return false;
+
+        if (_collectionPanel != null && !_collectionStarted)
+            return false;
+
+        return _requiredIngredientCount <= 0 || _loadedItems.Count < _requiredIngredientCount;
+    }
+
+    private bool CheckCollectedRecipe()
+    {
+        var recipe = _recipeGenerator != null ? _recipeGenerator.Get(_collectionKey) : null;
+
+        if (recipe == null || recipe.items == null)
+        {
+            Debug.LogWarning($"{nameof(EnergyTube)} cannot check collection: recipe is missing.", this);
+            return false;
+        }
+
+        var matchesRecipe = recipe.items.Count == _loadedItems.Count;
+
+        if (matchesRecipe)
+        {
+            for (var i = 0; i < recipe.items.Count; i++)
+            {
+                var expected = recipe.items[i];
+                var loaded = _loadedItems[i];
+
+                if (expected == null || loaded == null || expected.Id != loaded.Id)
+                {
+                    matchesRecipe = false;
+                    break;
+                }
+            }
+        }
+
+        Debug.Log(matchesRecipe
+            ? $"{nameof(EnergyTube)} collection matches the selected recipe."
+            : $"{nameof(EnergyTube)} collection does not match the selected recipe.",
+            this);
+
+        return matchesRecipe;
+    }
+
+    private void AddBuildingEnergy()
+    {
+        if (_building == null || _building.Data == null)
+        {
+            Debug.LogWarning($"{nameof(EnergyTube)} cannot add energy: building data is missing.", this);
+            return;
+        }
+
+        var registry = EnergyRegistry.Instance;
+
+        if (registry == null)
+        {
+            Debug.LogWarning($"{nameof(EnergyTube)} cannot add energy: {nameof(EnergyRegistry)} is missing.", this);
+            return;
+        }
+
+        var data = _building.Data;
+
+        if (registry.AddEnergy(data.biomeRegionId, data.baseEnergyType, 1f))
+        {
+            Debug.Log(
+                $"{nameof(EnergyTube)} added 1 {data.baseEnergyType} energy to region {data.biomeRegionId}.",
+                this);
+        }
+    }
+
+    private void CompleteCollection()
+    {
+        _collectionStarted = false;
+        _collectionPanel?.CompleteCollection();
+    }
+
+    private void UpdateNextIngredientHint()
+    {
+        if (_collectionPanel == null)
+            return;
+
+        _collectionPanel.SetNextIngredient(GetNextExpectedIngredient());
+    }
+
+    private IngredientData GetNextExpectedIngredient()
+    {
+        var recipe = _recipeGenerator != null ? _recipeGenerator.Get(_collectionKey) : null;
+        var nextIndex = _loadedItems.Count;
+
+        return recipe != null &&
+               recipe.items != null &&
+               nextIndex >= 0 &&
+               nextIndex < recipe.items.Count
+            ? recipe.items[nextIndex]
+            : null;
+    }
+
+    private static bool TryGetSelectedIngredient(out IngredientData ingredient)
+    {
+        ingredient = null;
+        var inventory = InventoryManager.Instance;
+
+        if (inventory == null || !inventory.TryGetSelectedItemData(out var itemData))
+            return false;
+
+        ingredient = itemData as IngredientData;
+        return ingredient != null;
+    }
+
+    private static bool TryConsumeSelectedIngredient(IngredientData expectedIngredient)
+    {
+        var inventory = InventoryManager.Instance;
+
+        if (inventory == null || expectedIngredient == null)
+            return false;
+
+        if (!inventory.TryUseSelectedItem(out var usedItem))
+            return false;
+
+        return usedItem is IngredientData usedIngredient && usedIngredient.Id == expectedIngredient.Id;
+    }
+}
+
+[System.Serializable]
+public class EnergyTubeIngredientLoadedEvent : UnityEvent<GameObject, IngredientData>
+{
+}

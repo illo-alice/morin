@@ -6,14 +6,15 @@ using UnityEngine.UI;
 public class MinimapObjectIconLayer : MonoBehaviour
 {
     [SerializeField] private RectTransform _markerRoot;
-    [SerializeField, Min(1f)] private float _iconSize = 32f;
-    [SerializeField, Min(1f)] private float _selectedIconSize = 40f;
+    [SerializeField, Min(0.01f)] private float _iconSize = 32f;
+    [SerializeField, Min(0.01f)] private float _selectedIconSize = 40f;
     [SerializeField] private Color _iconColor = Color.white;
     [SerializeField] private Color _selectedIconColor = new(1f, 0.92f, 0.18f, 1f);
     [SerializeField] private Sprite _buildingIcon;
     [SerializeField] private Sprite _furnaceIcon;
     [SerializeField] private Sprite _cageIcon;
     [SerializeField] private Sprite _funnelIcon;
+    [SerializeField] private Sprite _energyManipulatorIcon;
     [SerializeField] private Sprite _defaultStructureIcon;
 
     private readonly List<Entry> _entries = new();
@@ -153,6 +154,8 @@ public class MinimapObjectIconLayer : MonoBehaviour
                 return _cageIcon;
             case PropType.Funnel when _funnelIcon != null:
                 return _funnelIcon;
+            case PropType.EnergyManipulator when _energyManipulatorIcon != null:
+                return _energyManipulatorIcon;
             default:
                 return _defaultStructureIcon;
         }

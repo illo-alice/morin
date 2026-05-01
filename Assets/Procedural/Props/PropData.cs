@@ -40,4 +40,25 @@ public class PropData
             stableId = newStableId,
         };
     }
+
+    public static PropData CreateRuntime(
+        PropType propType,
+        BiomeType biomeType,
+        GameObject prefab,
+        int radius,
+        float density,
+        Vector2 position,
+        int stableId)
+    {
+        return new PropData
+        {
+            _propType = propType,
+            _biomeType = biomeType,
+            _prefab = prefab,
+            _radius = radius,
+            _density = density,
+            position = position,
+            stableId = stableId,
+        };
+    }
 }

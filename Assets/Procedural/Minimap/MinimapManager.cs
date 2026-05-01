@@ -8,7 +8,7 @@ public class MinimapManager : MonoBehaviour, IProgressBootable
 {
     public static MinimapManager Instance { get; private set; }
 
-    [SerializeField] private int _bootSequenceNumber = 5;
+    [SerializeField] private int _bootSequenceNumber = 4;
     [SerializeField] private PreGeneratorBoot _preGenerator;
     [SerializeField] private GoalManager _goalManager;
     [SerializeField, Min(16)] private int _textureSize = 128;

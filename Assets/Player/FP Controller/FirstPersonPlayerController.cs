@@ -70,6 +70,7 @@ public class FirstPersonPlayerController : MonoBehaviour
     private bool _movementBlocked;
     private bool _cameraLookBlocked;
     private bool _cursorReleased;
+    private bool _cameraExternalOverride;
 
     private InputSystem_Actions.PlayerActions PlayerActions => _inputActions.Player;
     public float CurrentStamina => _stamina;
@@ -123,8 +124,16 @@ public class FirstPersonPlayerController : MonoBehaviour
 
     private void Update()
     {
-        if (!_cameraLookBlocked)
+        if (!_cameraExternalOverride && !_cameraLookBlocked)
             ApplyLook();
+
+        if (_cameraExternalOverride)
+        {
+            ClearMovementInputFlags();
+            _horizontalVelocity = Vector3.zero;
+            _verticalVelocity = 0f;
+            return;
+        }
 
         ApplyMovement();
 
@@ -204,6 +213,28 @@ public class FirstPersonPlayerController : MonoBehaviour
 
     public void ApplyFovFromPlayerPrefs()
     {
+        ApplyFov();
+    }
+
+    public void BeginCameraExternalOverride()
+    {
+        _cameraExternalOverride = true;
+        _cameraMotionVelocity = Vector3.zero;
+        _cameraRollVelocity = 0f;
+        _fovVelocity = 0f;
+    }
+
+    public void EndCameraExternalOverride()
+    {
+        _cameraExternalOverride = false;
+        CacheRotation();
+
+        if (_cameraPivot != null)
+        {
+            _cameraBaseLocalPosition = _cameraPivot.localPosition;
+            _standingCameraLocalPosition = _cameraBaseLocalPosition;
+        }
+
         ApplyFov();
     }
 

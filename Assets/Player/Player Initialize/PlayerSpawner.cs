@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class PlayerSpawner : MonoBehaviour, IProgressBootable
 {
-    [SerializeField] private int _bootSequenceNumber = 6;
+    [SerializeField] private int _bootSequenceNumber = 8;
     [SerializeField] private GameObject _prefab;
     [SerializeField] private Vector3 _spawnOffset;
     [SerializeField] private ChunkStreamer _chunkStreamer;

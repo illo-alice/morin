@@ -10,6 +10,7 @@ public interface IBuildingBootable
 public class Building : MonoBehaviour
 {
     [SerializeField] private ProceduralPropInstanceId _proceduralPropInstanceId;
+    [SerializeField, TextArea(4, 10)] private string _buildingData;
 
     private BuildingData _data;
     private ChunkData _chunkData;
@@ -50,7 +51,28 @@ public class Building : MonoBehaviour
         }
 
         _booted = true;
+        UpdateDataPreview();
         BootChildren();
+    }
+
+    private void UpdateDataPreview()
+    {
+        if (_data == null)
+        {
+            _buildingData = string.Empty;
+            return;
+        }
+
+        _buildingData =
+            $"Stable Id: {_data.stableId}\n" +
+            $"Biome: {_data.biomeType}\n" +
+            $"Mob Type: {_data.mobType}\n" +
+            $"Mob Level: {_data.mobLevel}\n" +
+            $"Base Energy: {_data.baseEnergyType}\n" +
+            $"Spirit: {_data.spiritType}\n" +
+            $"Energy Count: {_data.energyCount}\n" +
+            $"Biome Region Id: {_data.biomeRegionId}\n" +
+            $"Position: {_data.position}";
     }
 
     private void BootChildren()

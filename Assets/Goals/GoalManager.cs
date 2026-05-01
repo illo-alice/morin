@@ -5,7 +5,7 @@ using UnityEngine;
 
 public class GoalManager : MonoBehaviour, IProgressBootable
 {
-    [SerializeField] private int _bootSequenceNumber = 2;
+    [SerializeField] private int _bootSequenceNumber = 3;
     [SerializeField] private PreGeneratorBoot _preGenerator;
     [SerializeField] private List<GoalDefinition> _goalDefinitions = new();
     [SerializeField, Min(0)] private int _goalsCount = 3;
@@ -21,9 +21,16 @@ public class GoalManager : MonoBehaviour, IProgressBootable
     public int BootSequenceNumber => _bootSequenceNumber;
 
     public static GoalManager Instance { get; private set; }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+    }
     
     public void Boot()
     {
+        Instance = this;
         GenerateGoals(_preGenerator != null ? _preGenerator.currentData : null);
     }
 

@@ -15,6 +15,8 @@ public class ChunkUtil
     private static readonly Dictionary<Vector2Int, PropData[]> TerrainPlatformPropsByChunkIdCache = new();
     private static readonly Dictionary<Vector2Int, TerrainPlatform[]> TerrainPlatformsByChunkIdCache = new();
     private static readonly HashSet<long> LoggedCandidateStableIdTieKeys = new();
+    private static readonly IReadOnlyList<PropData> EmptyPropDataList = Array.Empty<PropData>();
+    private static Dictionary<int, Region> CachedEnergyManipulatorRegions;
 
     private static readonly Vector2Int[] NeighborOffsets =
     {
@@ -36,6 +38,7 @@ public class ChunkUtil
         TerrainPlatformPropsByChunkIdCache.Clear();
         TerrainPlatformsByChunkIdCache.Clear();
         LoggedCandidateStableIdTieKeys.Clear();
+        CachedEnergyManipulatorRegions = null;
     }
 
     public static void TrimCachesAround(Vector2Int center, int maxChunkDistance)
@@ -91,16 +94,17 @@ public class ChunkUtil
 
         var propsAsset = WorldParameters.Props;
 
-        if (propsAsset == null || propsAsset.values == null)
+        if (propsAsset == null)
             return Array.Empty<PropData>();
 
-        var props = propsAsset.values;
+        var props = propsAsset.values ?? EmptyPropDataList;
         var candidates = new List<PropCandidate>();
 
         for (var i = 0; i < NeighborOffsets.Length; i++)
         {
             var chunkId = targetChunkId + NeighborOffsets[i];
             candidates.AddRange(GetPropCandidatesByChunkId(chunkId, props));
+            AddEnergyManipulatorCandidates(candidates, chunkId, propsAsset);
         }
 
         candidates.Sort(CompareCandidates);
@@ -137,13 +141,13 @@ public class ChunkUtil
 
         var propsAsset = WorldParameters.Props;
 
-        if (propsAsset == null || propsAsset.values == null)
+        if (propsAsset == null)
         {
             onComplete?.Invoke(Array.Empty<PropData>());
             yield break;
         }
 
-        var props = propsAsset.values;
+        var props = propsAsset.values ?? EmptyPropDataList;
         var candidates = new List<PropCandidate>();
 
         for (var i = 0; i < NeighborOffsets.Length; i++)
@@ -160,6 +164,8 @@ public class ChunkUtil
 
             if (neighborCandidates != null)
                 candidates.AddRange(neighborCandidates);
+
+            AddEnergyManipulatorCandidates(candidates, neighborChunkId, propsAsset);
 
             yield return null;
         }
@@ -308,6 +314,10 @@ public class ChunkUtil
         for (var propIndex = 0; propIndex < props.Count; propIndex++)
         {
             var propData = props[propIndex];
+
+            if (propData.PropType == PropType.EnergyManipulator)
+                continue;
+
             var density = Mathf.Clamp01(propData.Density);
             var spawnRoll = RandomUtil.Value01(chunkSeed, cellX, cellY, propIndex, 0);
 
@@ -370,6 +380,10 @@ public class ChunkUtil
                 yield break;
 
             var propData = props[propIndex];
+
+            if (propData.PropType == PropType.EnergyManipulator)
+                continue;
+
             var density = Mathf.Clamp01(propData.Density);
             var spawnRoll = RandomUtil.Value01(chunkSeed, cellX, cellY, propIndex, 0);
 
@@ -411,6 +425,200 @@ public class ChunkUtil
         onComplete?.Invoke(result);
     }
 
+    private static void AddEnergyManipulatorCandidates(List<PropCandidate> candidates, Vector2Int targetChunkId, Props propsAsset)
+    {
+        var config = propsAsset != null ? propsAsset.EnergyManipulator : null;
+
+        if (candidates == null || config == null || !config.Enabled)
+            return;
+
+        var regions = GetEnergyManipulatorRegions();
+
+        if (regions == null || regions.Count == 0)
+            return;
+
+        foreach (var pair in regions)
+            AddEnergyManipulatorCandidatesForRegion(candidates, targetChunkId, pair.Value, config);
+    }
+
+    private static void AddEnergyManipulatorCandidatesForRegion(
+        List<PropCandidate> candidates,
+        Vector2Int targetChunkId,
+        Region region,
+        EnergyManipulatorPropConfig config)
+    {
+        if (region == null)
+            return;
+
+        var count = GetEnergyManipulatorCount(region.id, config);
+
+        for (var i = 0; i < count; i++)
+        {
+            var position = GetEnergyManipulatorPosition(region, i);
+
+            if (PointToChunkIndex(position) != targetChunkId)
+                continue;
+
+            var stableId = CreateEnergyManipulatorStableId(region.id, i);
+            var propData = PropData.CreateRuntime(
+                PropType.EnergyManipulator,
+                region.biomeType,
+                config.Prefab,
+                config.Radius,
+                config.Density,
+                position,
+                stableId
+            );
+
+            candidates.Add(new PropCandidate
+            {
+                propData = propData,
+                position = position,
+                radius = propData.Radius,
+                priority = int.MaxValue - i,
+                propType = propData.PropType,
+                chunkId = targetChunkId,
+                cellX = Mathf.FloorToInt(position.x) - targetChunkId.x * WorldParameters.ChunkSize,
+                cellY = Mathf.FloorToInt(position.y) - targetChunkId.y * WorldParameters.ChunkSize,
+                propIndex = 100000 + i,
+                stableId = stableId
+            });
+        }
+    }
+
+    private static int GetEnergyManipulatorCount(int regionId, EnergyManipulatorPropConfig config)
+    {
+        var regionSize = WorldParameters.ChunkSize * Mathf.Max(1, WorldParameters.BiomeRegionSizeInChunks);
+        var densityCount = Mathf.RoundToInt(regionSize * regionSize * config.Density);
+        var min = config.MinPerRegion;
+        var max = config.MaxPerRegion;
+        return Mathf.Clamp(densityCount, min, max);
+    }
+
+    private static Vector2 GetEnergyManipulatorPosition(Region region, int index)
+    {
+        var worldSize = WorldParameters.WorldSize;
+        var bounds = GetRegionBoundaryBounds(region);
+
+        if (bounds.HasValue)
+        {
+            var rect = bounds.Value;
+
+            for (var attempt = 0; attempt < 256; attempt++)
+            {
+                var x = RandomUtil.Range(
+                    Mathf.FloorToInt(rect.xMin),
+                    Mathf.CeilToInt(rect.xMax) + 1,
+                    WorldParameters.Seed,
+                    region.id,
+                    index,
+                    attempt,
+                    92011
+                );
+                var y = RandomUtil.Range(
+                    Mathf.FloorToInt(rect.yMin),
+                    Mathf.CeilToInt(rect.yMax) + 1,
+                    WorldParameters.Seed,
+                    region.id,
+                    index,
+                    attempt,
+                    92012
+                );
+                var offset = RandomUtil.InsideCell(WorldParameters.Seed, region.id, index, attempt, 92013, 0);
+                var position = new Vector2(
+                    Mathf.Clamp(x + offset.x, 0f, worldSize - 0.001f),
+                    Mathf.Clamp(y + offset.y, 0f, worldSize - 0.001f)
+                );
+
+                if (BiomeUtil.GetRegionIdByPoint(position) == region.id)
+                    return position;
+            }
+        }
+
+        for (var attempt = 0; attempt < 128; attempt++)
+        {
+            var x = RandomUtil.Range(0, worldSize, WorldParameters.Seed, region.id, index, attempt, 92001);
+            var y = RandomUtil.Range(0, worldSize, WorldParameters.Seed, region.id, index, attempt, 92002);
+            var offset = RandomUtil.InsideCell(WorldParameters.Seed, region.id, index, attempt, 92003, 0);
+            var position = new Vector2(
+                Mathf.Clamp(x + offset.x, 0f, worldSize - 0.001f),
+                Mathf.Clamp(y + offset.y, 0f, worldSize - 0.001f)
+            );
+
+            if (BiomeUtil.GetRegionIdByPoint(position) == region.id)
+                return position;
+        }
+
+        return GetEnergyManipulatorFallbackPosition(region);
+    }
+
+    private static IReadOnlyDictionary<int, Region> GetEnergyManipulatorRegions()
+    {
+        if (EnergyRegistry.Instance != null && EnergyRegistry.Instance.regions != null && EnergyRegistry.Instance.regions.Count > 0)
+            return EnergyRegistry.Instance.regions;
+
+        if (CachedEnergyManipulatorRegions != null)
+            return CachedEnergyManipulatorRegions;
+
+        var step = Mathf.Max(1, WorldParameters.ChunkSize / 4);
+        CachedEnergyManipulatorRegions = BiomeUtil.GetBiomeRegions(step);
+        return CachedEnergyManipulatorRegions;
+    }
+
+    private static Rect? GetRegionBoundaryBounds(Region region)
+    {
+        if (region.boundaryPoints == null || region.boundaryPoints.Count == 0)
+            return null;
+
+        var minX = region.boundaryPoints[0].x;
+        var maxX = minX;
+        var minY = region.boundaryPoints[0].y;
+        var maxY = minY;
+
+        for (var i = 1; i < region.boundaryPoints.Count; i++)
+        {
+            var point = region.boundaryPoints[i];
+            minX = Mathf.Min(minX, point.x);
+            maxX = Mathf.Max(maxX, point.x);
+            minY = Mathf.Min(minY, point.y);
+            maxY = Mathf.Max(maxY, point.y);
+        }
+
+        return Rect.MinMaxRect(minX, minY, maxX, maxY);
+    }
+
+    private static Vector2 GetEnergyManipulatorFallbackPosition(Region region)
+    {
+        if (region.boundaryPoints == null || region.boundaryPoints.Count == 0)
+            return WorldParameters.CentralPoint;
+
+        var startIndex = RandomUtil.Range(0, region.boundaryPoints.Count, WorldParameters.Seed, region.id, 92021);
+
+        for (var i = 0; i < region.boundaryPoints.Count; i++)
+        {
+            var point = region.boundaryPoints[(startIndex + i) % region.boundaryPoints.Count];
+            var position = new Vector2(
+                Mathf.Clamp(point.x + 0.5f, 0f, WorldParameters.WorldSize - 0.001f),
+                Mathf.Clamp(point.y + 0.5f, 0f, WorldParameters.WorldSize - 0.001f)
+            );
+
+            if (BiomeUtil.GetRegionIdByPoint(position) == region.id)
+                return position;
+        }
+
+        var sum = Vector2.zero;
+
+        for (var i = 0; i < region.boundaryPoints.Count; i++)
+            sum += region.boundaryPoints[i];
+
+        return Vector2.Min(sum / region.boundaryPoints.Count, Vector2.one * (WorldParameters.WorldSize - 0.001f));
+    }
+
+    private static int CreateEnergyManipulatorStableId(int regionId, int index)
+    {
+        return RandomUtil.Hash(WorldParameters.Seed, regionId, index, 93001) & int.MaxValue;
+    }
+
     private static bool IntersectsAny(PropCandidate candidate, IReadOnlyList<PropCandidate> candidates)
     {
         for (var i = 0; i < candidates.Count; i++)
@@ -426,6 +634,9 @@ public class ChunkUtil
 
     private static bool Intersects(PropCandidate first, PropCandidate second)
     {
+        if (first.propType == PropType.EnergyManipulator && second.propType == PropType.EnergyManipulator)
+            return false;
+
         var radius = first.radius + second.radius;
         return (first.position - second.position).sqrMagnitude <= radius * radius;
     }
@@ -1017,6 +1228,7 @@ public struct TerrainPlatform
 public enum PropType
 {
     Building,
+    EnergyManipulator = 1,
     Environment = 2,
     Furnace,
     Cage,
@@ -1032,8 +1244,19 @@ public static class PropTypeUtil
         PropType.Funnel,
     };
 
+    public static readonly PropType[] StructureTypes =
+    {
+        PropType.Furnace,
+        PropType.Cage,
+        PropType.Funnel,
+        PropType.EnergyManipulator,
+    };
+
     public static int GetPriority(PropType propType)
     {
+        if (propType == PropType.EnergyManipulator)
+            return 4;
+
         if (propType == PropType.Building)
             return 3;
 
@@ -1048,6 +1271,17 @@ public static class PropTypeUtil
         for (var i = 0; i < GoalStructureTypes.Length; i++)
         {
             if (GoalStructureTypes[i] == propType)
+                return true;
+        }
+
+        return false;
+    }
+
+    public static bool IsStructureType(PropType propType)
+    {
+        for (var i = 0; i < StructureTypes.Length; i++)
+        {
+            if (StructureTypes[i] == propType)
                 return true;
         }
 

@@ -97,3 +97,9 @@ MonoBehaviour:
     _density: 0.00006
     position: {x: 0, y: 0}
     stableId: 0
+  _energyManipulator:
+    _prefab: {fileID: 9005418005987639442, guid: c8b91d14e264df14facf06ab6ffe9984, type: 3}
+    _radius: 8
+    _density: 0.00006
+    _minPerRegion: 1
+    _maxPerRegion: 1

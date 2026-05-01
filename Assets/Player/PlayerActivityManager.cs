@@ -98,4 +98,5 @@ public enum PlayerActivityKind
     Backpack,
     Inventory,
     Minimap,
+    Manipulator,
 }

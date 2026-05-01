@@ -53,7 +53,7 @@ public static class PersistentWorldObjectUtility
 
     public static void RegisterLoadedChunkRoot(Vector2Int chunkIndex, Transform root)
     {
-        if (root == null)
+        if (root == null || !WorldParameters.IsInitialized)
             return;
 
         LoadedRootsByChunk[chunkIndex] = root;
@@ -62,6 +62,9 @@ public static class PersistentWorldObjectUtility
 
     public static void UnregisterLoadedChunkRoot(Vector2Int chunkIndex, Transform root)
     {
+        if (!WorldParameters.IsInitialized)
+            return;
+
         if (root != null)
             SaveAndDespawnChunkObjects(chunkIndex, root);
 
@@ -70,7 +73,7 @@ public static class PersistentWorldObjectUtility
 
     public static void Save(PersistentWorldObject persistent)
     {
-        if (persistent == null || !persistent.CanPersist)
+        if (persistent == null || !WorldParameters.IsInitialized || !persistent.CanPersist)
             return;
 
         RegisterLive(persistent);
@@ -92,7 +95,7 @@ public static class PersistentWorldObjectUtility
 
     public static void UpdateTrackedChunk(PersistentWorldObject persistent)
     {
-        if (persistent == null || !persistent.CanPersist)
+        if (persistent == null || !WorldParameters.IsInitialized || !persistent.CanPersist)
             return;
 
         RegisterLive(persistent);
