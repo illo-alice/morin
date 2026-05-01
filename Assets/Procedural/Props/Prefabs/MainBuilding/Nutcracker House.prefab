@@ -1738,6 +1738,74 @@ Transform:
   - {fileID: 5018307723522443613}
   m_Father: {fileID: 2580142794303762650}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6026137866000449201
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3707049671788479331}
+  - component: {fileID: 8788301831450980685}
+  - component: {fileID: 2985161199417132894}
+  m_Layer: 0
+  m_Name: Back Pack Recipe Connector
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3707049671788479331
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6026137866000449201}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2580142794303762650}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &8788301831450980685
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6026137866000449201}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 35.250977, y: 26.103676, z: 30.640327}
+  m_Center: {x: 0.21669006, y: 11.152369, z: 1.6677608}
+--- !u!114 &2985161199417132894
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6026137866000449201}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7476de8a9f848c947806a134e6f1cf03, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeBackpackConnector
+  _recipeGenerator: {fileID: 9064369881003776311}
+  _playerLayerName: Player
 --- !u!1 &6037065698794757585
 GameObject:
   m_ObjectHideFlags: 0
@@ -2033,6 +2101,7 @@ Transform:
   - {fileID: 3630846748226076218}
   - {fileID: 740036499655609757}
   - {fileID: 3771707627439781606}
+  - {fileID: 3707049671788479331}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4140367981741906411
@@ -17591,13 +17660,35 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 208459137095656276, guid: cfe622b0f0e25f54090c26a00d7cd47a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2315045329687566091}
   m_SourcePrefab: {fileID: 100100000, guid: cfe622b0f0e25f54090c26a00d7cd47a, type: 3}
 --- !u!4 &21962789288201882 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1834025659886482238, guid: cfe622b0f0e25f54090c26a00d7cd47a, type: 3}
   m_PrefabInstance: {fileID: 1818824867159539108}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &2006736193499537136 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 208459137095656276, guid: cfe622b0f0e25f54090c26a00d7cd47a, type: 3}
+  m_PrefabInstance: {fileID: 1818824867159539108}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2315045329687566091
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2006736193499537136}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7476de8a9f848c947806a134e6f1cf03, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeBackpackConnector
+  _recipeGenerator: {fileID: 0}
+  _playerLayerName: 
 --- !u!1001 &1819695342834986149
 PrefabInstance:
   m_ObjectHideFlags: 0

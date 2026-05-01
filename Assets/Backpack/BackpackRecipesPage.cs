@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 public class BackpackRecipesPage : MonoBehaviour
 {
-    [SerializeField] private RecipeGenerator _recipeGenerator;
+    private RecipeGenerator _recipeGenerator;
     [SerializeField] private BackpackTabbedScreen _screen;
     [SerializeField] private BackpackCraftGraphPage _craftGraphPage;
     [SerializeField] private int _craftGraphPageIndex = 4;
@@ -43,6 +43,19 @@ public class BackpackRecipesPage : MonoBehaviour
         _mobLevelFilter?.Dispose();
     }
 
+    public void SetRecipeGenerator(RecipeGenerator generator)
+    {
+        _recipeGenerator = generator;
+
+        if (_recipeGenerator == null)
+        {
+            ClearItems();
+            return;
+        }
+
+        RefreshRecipe();
+    }
+    
     private void OpenCraftGraph(IngredientData ingredient, BackpackRecipeIngredientAction action)
     {
         if (ingredient == null || _craftGraphPage == null)

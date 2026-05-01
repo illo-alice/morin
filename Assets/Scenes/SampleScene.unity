@@ -416,6 +416,52 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PreGeneratorBoot
   _bootSequenceNumber: 1
+--- !u!1 &97046947
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 97046948}
+  - component: {fileID: 97046949}
+  m_Layer: 0
+  m_Name: Energy Registry
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &97046948
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 97046947}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 780127155}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &97046949
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 97046947}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 39ef6c919e11c4e46874ab579e929b9c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnergyRegistry
+  _preGeneratorBoot: {fileID: 97046946}
+  _sequenceNumber: 6
 --- !u!1 &124819850
 GameObject:
   m_ObjectHideFlags: 0
@@ -2603,7 +2649,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   _preGeneratorBoot: {fileID: 97046946}
-  _bootSequenceNumber: 8
+  _bootSequenceNumber: 9
 --- !u!114 &538103333 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 1167505679123504153, guid: 0ec086561ba63934398215856a2bfaea, type: 3}
@@ -3421,6 +3467,7 @@ Transform:
   - {fileID: 862418531}
   - {fileID: 1900400001}
   - {fileID: 124819851}
+  - {fileID: 97046948}
   - {fileID: 1723796396}
   - {fileID: 1508944084}
   - {fileID: 530589067}
@@ -5890,7 +5937,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2b36a13cb0bc49449a737020a636116f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerSpawner
-  _bootSequenceNumber: 7
+  _bootSequenceNumber: 8
   _prefab: {fileID: 2823241973072791820, guid: 4d3607bb1cd16f84fa283c98d2cd8de5, type: 3}
   _spawnOffset: {x: 0, y: 0, z: 0}
   _chunkStreamer: {fileID: 124819852}
@@ -6202,7 +6249,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ba04bfa9a9f8fc240a20dcd82765b072, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IngredientPool
-  _bootSequenceNumber: 6
+  _bootSequenceNumber: 7
   _flaskPrefabs:
   - {fileID: 2687410453706238120, guid: 9acdebf6474b32e47beb949051c9f3ec, type: 3}
   - {fileID: 3734582047633425866, guid: cc8587509385db942a24368d66f1bcd2, type: 3}
