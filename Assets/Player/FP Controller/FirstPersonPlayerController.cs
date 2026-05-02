@@ -43,6 +43,8 @@ public class FirstPersonPlayerController : MonoBehaviour
     [SerializeField] private UnityEvent _staminaDepleted = new();
     [SerializeField] private UnityEvent _staminaRecovered = new();
 
+    public static FirstPersonPlayerController instance;
+    
     private InputSystem_Actions _inputActions;
     private CharacterController _characterController;
     private Vector3 _horizontalVelocity;
@@ -86,15 +88,69 @@ public class FirstPersonPlayerController : MonoBehaviour
     public float SprintBlend => _sprintBlend;
     public Vector3 Velocity => _characterController != null ? _characterController.velocity : Vector3.zero;
     public float VerticalVelocity => _verticalVelocity;
-    public float WalkSpeed => _walkSpeed;
-    public float SprintSpeed => _sprintSpeed;
     public bool ControlsEnabled => !_movementBlocked && !_cameraLookBlocked;
     public bool IsMovementBlocked => _movementBlocked;
     public bool IsCameraLookBlocked => _cameraLookBlocked;
     public bool IsCursorReleased => _cursorReleased;
 
+    public float FOV
+    {
+        get => _fov;
+
+        set => _fov = value;
+    }
+    public float WalkSpeed
+    {
+        get => _walkSpeed;
+        set => _walkSpeed = Mathf.Max(0f, value);
+    }
+
+    public float SprintSpeed
+    {
+        get => _sprintSpeed;
+        set => _sprintSpeed = Mathf.Max(0f, value);
+    }
+
+    public float CrouchSpeed
+    {
+        get => _crouchSpeed;
+        set => _crouchSpeed = Mathf.Max(0f, value);
+    }
+
+    public float Acceleration
+    {
+        get => _acceleration;
+        set => _acceleration = Mathf.Max(0f, value);
+    }
+
+    public float AirAcceleration
+    {
+        get => _airAcceleration;
+        set => _airAcceleration = Mathf.Max(0f, value);
+    }
+
+    public float SprintRampUpSpeed
+    {
+        get => _sprintRampUpSpeed;
+        set => _sprintRampUpSpeed = Mathf.Max(0f, value);
+    }
+
+    public float SprintRampDownSpeed
+    {
+        get => _sprintRampDownSpeed;
+        set => _sprintRampDownSpeed = Mathf.Max(0f, value);
+    }
+
+    public float MouseSensitivity
+    {
+        get => _mouseSensitivity;
+        set => _mouseSensitivity = Mathf.Max(0f, value);
+    }
+
     private void Awake()
     {
+        instance = this;
+        
         _characterController = GetComponent<CharacterController>();
         _stamina = Mathf.Max(0f, _maxStamina);
         ResolveCameraReferences();
@@ -108,6 +164,8 @@ public class FirstPersonPlayerController : MonoBehaviour
     {
         _inputActions ??= new InputSystem_Actions();
         PlayerActions.Enable();
+        
+        CacheRotation();
     }
 
     private void OnDisable()
@@ -141,6 +199,11 @@ public class FirstPersonPlayerController : MonoBehaviour
         ApplyDynamicFov();
     }
 
+    public void SyncRotationWithTransform()
+    {
+        CacheRotation();
+    }
+    
     public void EnablePlayerControl()
     {
         UnblockMovement();

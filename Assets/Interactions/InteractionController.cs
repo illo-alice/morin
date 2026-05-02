@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -23,6 +24,13 @@ public class InteractionController : MonoBehaviour
     public GameObject HoveredObject { get; private set; }
     public IInteractable HoveredInteractable { get; private set; }
     public int HoveredLayer => HoveredObject != null ? HoveredObject.layer : -1;
+
+    public static InteractionController instance;
+    
+    private void Awake()
+    {
+        instance = this;
+    }
 
     private void Update()
     {

@@ -312,6 +312,8 @@ GameObject:
   - component: {fileID: 4408965619472424408}
   - component: {fileID: 7726160331620423243}
   - component: {fileID: 6950598868119338042}
+  - component: {fileID: 2376283920599366155}
+  - component: {fileID: 8376098297839098424}
   m_Layer: 8
   m_Name: Player
   m_TagString: Untagged
@@ -494,6 +496,38 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCamera
   _camera: {fileID: 326805055057632106}
+--- !u!114 &2376283920599366155
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2823241973072791820}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56ab9359ef766c047b1fce2aa3e56919, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StealthMode
+  _firstPersonPlayerController: {fileID: 3637892459013578101}
+  _fovOffset: -15
+  _walkSpeedMultiplier: 0.5
+  _sprintSpeedMultiplier: 0.6
+  _crouchSpeedMultiplier: 0.8
+  _accelerationMultiplier: 0.7
+  _airAccelerationMultiplier: 0.7
+  _sensitivityMultiplier: 0.6
+--- !u!114 &8376098297839098424
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2823241973072791820}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bde03b72517465a4b901b196a2873fee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerGameObject
 --- !u!1 &4703492271522531155
 GameObject:
   m_ObjectHideFlags: 0

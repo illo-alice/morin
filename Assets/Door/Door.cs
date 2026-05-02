@@ -22,7 +22,7 @@ public class Door : MonoBehaviour, IInteractable, IPropDeltaHandler
         _deltaId = id;
     }
     
-    public void Interact()
+    public virtual void Interact()
     {
         SetState(_state == DoorState.Open ? DoorState.Close : DoorState.Open);
     }

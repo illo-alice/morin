@@ -2,11 +2,15 @@ using System.Globalization;
 using System.Text;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using System.Collections.Generic;
+using UnityEngine.EventSystems;
 
-public class EnergyManipulatorMapView : MonoBehaviour, IPointerMoveHandler, IPointerExitHandler, IPointerClickHandler
+public class EnergyManipulatorMapView : MonoBehaviour
 {
+    private bool _ignoreNextMapClick;
+    private readonly List<RaycastResult> _uiRaycastResults = new();
     [SerializeField] private MinimapManager _minimapManager;
     [SerializeField] private RawImage _mapImage;
     [SerializeField] private RawImage _hoverHighlight;
@@ -22,11 +26,21 @@ public class EnergyManipulatorMapView : MonoBehaviour, IPointerMoveHandler, IPoi
     [SerializeField] private TMP_Text _electricAvailableText;
     [SerializeField] private TMP_Text _smileAvailableText;
     [SerializeField] private Button _transferButton;
+
+    private bool _wasLeftClickPressed;
+    private bool _wasRightClickPressed;
+    
     [SerializeField] private Color32 _hoverColor = new(255, 255, 255, 140);
     [SerializeField] private Color32 _sourceColor = new(255, 64, 64, 170);
     [SerializeField] private Color32 _targetColor = new(64, 190, 255, 170);
 
+    [SerializeField, Min(1f)] private float _minZoom = 1f;
+    [SerializeField, Min(1f)] private float _maxZoom = 10f;
+    [SerializeField, Min(1.01f)] private float _zoomStep = 1.18f;
+
+    private InputSystem_Actions _inputActions;
     private RectTransform _mapRect;
+
     private int _hoveredRegionId = -1;
     private int? _sourceRegionId;
     private int? _targetRegionId;
@@ -40,31 +54,159 @@ public class EnergyManipulatorMapView : MonoBehaviour, IPointerMoveHandler, IPoi
     private void OnEnable()
     {
         ResolveReferences();
+        Bind();
+        BindInputs();
+        RefreshAll();
+        SelectSourceFromManipulatorPosition();
+    }
+
+    private void SelectSourceFromManipulatorPosition()
+    {
+        if (_sourceRegionId.HasValue)
+            return;
+
+        if (_minimapManager == null)
+            return;
+
+        var worldPosition = new Vector2(transform.position.x, transform.position.z);
+        var mapPoint = _minimapManager.WorldToNormalizedMapPoint(worldPosition);
+
+        if (_minimapManager.TryGetRegionId(mapPoint, out var regionId))
+        {
+            _sourceRegionId = regionId;
+            _targetRegionId = null;
+            RefreshAll();
+            SetInfoText($"Source region: {regionId}\nSelect target region");
+        }
+    }
+    
+    private void OnDisable()
+    {
+        Unbind();
+        UnbindInputs();
+    }
+
+    private void Update()
+    {
+        if (_inputActions == null)
+            return;
+
+        var mousePosition = _inputActions.UI.Point.ReadValue<Vector2>();
+
+        if (TryGetRegion(mousePosition, out var regionId))
+            SetHoveredRegion(regionId);
+        else
+            SetHoveredRegion(-1);
+
+        var leftPressed = _inputActions.UI.Click.IsPressed();
+        var rightPressed = _inputActions.UI.RightClick.IsPressed();
+
+        if (leftPressed && !_wasLeftClickPressed)
+            HandleLeftClick(mousePosition);
+
+        if (rightPressed && !_wasRightClickPressed)
+            HandleRightClick(mousePosition);
+
+        _wasLeftClickPressed = leftPressed;
+        _wasRightClickPressed = rightPressed;
+    }
+
+    private static bool IsInsideLayer(Transform target, Component layer)
+    {
+        if (target == null || layer == null)
+            return false;
+
+        return target == layer.transform || target.IsChildOf(layer.transform);
+    }
+    
+    private bool IsMapUi(Transform target)
+    {
+        return IsInsideLayer(target, _mapImage) ||
+               IsInsideLayer(target, _hoverHighlight) ||
+               IsInsideLayer(target, _sourceHighlight) ||
+               IsInsideLayer(target, _targetHighlight) ||
+               IsInsideLayer(target, _markersGraphic) ||
+               IsInsideLayer(target, _objectIconLayer);
+    }
+    
+    private bool IsPointerOverBlockingUi(Vector2 screenPosition)
+    {
+        if (EventSystem.current == null)
+            return false;
+
+        _uiRaycastResults.Clear();
+
+        var pointerData = new PointerEventData(EventSystem.current)
+        {
+            position = screenPosition
+        };
+
+        EventSystem.current.RaycastAll(pointerData, _uiRaycastResults);
+
+        for (var i = 0; i < _uiRaycastResults.Count; i++)
+        {
+            var target = _uiRaycastResults[i].gameObject;
+
+            if (target == null)
+                continue;
+
+            if (IsMapUi(target.transform))
+                continue;
+
+            if (target.GetComponentInParent<TMP_InputField>() != null)
+                return true;
+
+            if (target.GetComponentInParent<Button>() != null)
+                return true;
+
+            if (target.GetComponentInParent<Toggle>() != null)
+                return true;
+
+            if (target.GetComponentInParent<Scrollbar>() != null)
+                return true;
+
+            if (target.GetComponentInParent<Slider>() != null)
+                return true;
+
+            if (target.GetComponentInParent<ScrollRect>() != null)
+                return true;
+        }
+
+        return false;
+    }
+    
+    private void Bind()
+    {
+        if (_minimapManager == null)
+            _minimapManager = MinimapManager.Instance;
 
         if (_minimapManager != null)
         {
+            _minimapManager.OnTextureReady.RemoveListener(SetTexture);
             _minimapManager.OnTextureReady.AddListener(SetTexture);
 
             if (_minimapManager.CurrentTexture != null)
                 SetTexture(_minimapManager.CurrentTexture);
-
-            if (_markersGraphic != null)
-                _markersGraphic.Bind(_minimapManager);
-
-            if (_objectIconLayer != null)
-                _objectIconLayer.Bind(_minimapManager, OnObjectIconClicked);
         }
 
+        if (_markersGraphic != null)
+            _markersGraphic.Bind(_minimapManager);
+
+        if (_objectIconLayer != null)
+            _objectIconLayer.Bind(_minimapManager, OnObjectIconClicked);
+
         if (_transferButton != null)
+        {
+            _transferButton.onClick.RemoveListener(Transfer);
             _transferButton.onClick.AddListener(Transfer);
+        }
 
         BindInput(_vibeInput);
         BindInput(_electricInput);
         BindInput(_smileInput);
-        RefreshAll();
     }
 
-    private void OnDisable()
+    private void Unbind()
     {
         if (_minimapManager != null)
             _minimapManager.OnTextureReady.RemoveListener(SetTexture);
@@ -77,35 +219,239 @@ public class EnergyManipulatorMapView : MonoBehaviour, IPointerMoveHandler, IPoi
         UnbindInput(_smileInput);
     }
 
-    public void OnPointerMove(PointerEventData eventData)
+    private void BindInputs()
     {
-        if (TryGetRegion(eventData, out var regionId))
-            SetHoveredRegion(regionId);
-        else
-            SetHoveredRegion(-1);
+        _inputActions ??= new InputSystem_Actions();
+        _inputActions.UI.Enable();
+
+        _inputActions.UI.ScrollWheel.performed -= OnScrollWheel;
+        _inputActions.UI.ScrollWheel.performed += OnScrollWheel;
     }
 
-    public void OnPointerExit(PointerEventData eventData)
+    private void UnbindInputs()
     {
-        SetHoveredRegion(-1);
-    }
-
-    public void OnPointerClick(PointerEventData eventData)
-    {
-        if (!TryGetRegion(eventData, out var regionId))
+        if (_inputActions == null)
             return;
 
-        if (!_sourceRegionId.HasValue || _targetRegionId.HasValue)
+        _inputActions.UI.ScrollWheel.performed -= OnScrollWheel;
+    }
+
+    private void OnDestroy()
+    {
+        _inputActions?.Dispose();
+        _inputActions = null;
+    }
+
+    private bool IsPointerOverObjectIcon(Vector2 screenPosition)
+    {
+        if (EventSystem.current == null || _objectIconLayer == null)
+            return false;
+
+        _uiRaycastResults.Clear();
+
+        var pointerData = new PointerEventData(EventSystem.current)
         {
-            _sourceRegionId = regionId;
-            _targetRegionId = null;
-        }
-        else
+            position = screenPosition
+        };
+
+        EventSystem.current.RaycastAll(pointerData, _uiRaycastResults);
+
+        for (var i = 0; i < _uiRaycastResults.Count; i++)
         {
-            _targetRegionId = regionId;
+            var target = _uiRaycastResults[i].gameObject;
+
+            if (target == null)
+                continue;
+
+            if (target.transform == _objectIconLayer.transform ||
+                target.transform.IsChildOf(_objectIconLayer.transform))
+            {
+                return true;
+            }
         }
 
+        return false;
+    }
+    
+    private void HandleLeftClick(Vector2 mousePosition)
+    {
+        if (IsPointerOverObjectIcon(mousePosition))
+            return;
+        
+        if (IsPointerOverBlockingUi(mousePosition))
+            return;
+
+        if (!TryGetRegion(mousePosition, out var regionId))
+            return;
+
+        if (_sourceRegionId == regionId)
+            return;
+        
+        _selectedObjectId = null;
+        _targetRegionId = regionId;
+
         RefreshAll();
+        SetInfoText($"Source region: {_sourceRegionId}\nTarget region: {_targetRegionId}");
+    }
+
+    private void HandleRightClick(Vector2 mousePosition)
+    {
+        if (IsPointerOverBlockingUi(mousePosition))
+            return;
+
+        if (!IsPointerOverMap(mousePosition))
+            return;
+
+        _targetRegionId = null;
+        _selectedObjectId = null;
+
+        RefreshAll();
+
+        if (_sourceRegionId.HasValue)
+            SetInfoText($"Source region: {_sourceRegionId.Value}\nSelect target region");
+        else
+            SetInfoText("Select target region");
+    }
+
+    private void OnScrollWheel(InputAction.CallbackContext context)
+    {
+        var scroll = context.ReadValue<Vector2>().y;
+
+        if (Mathf.Abs(scroll) <= Mathf.Epsilon)
+            return;
+
+        var mousePosition = _inputActions.UI.Point.ReadValue<Vector2>();
+
+        if (IsPointerOverBlockingUi(mousePosition))
+            return;
+
+        if (!IsPointerOverMap(mousePosition))
+            return;
+
+        ZoomAt(mousePosition, scroll / 120f);
+    }
+
+    private bool TryGetRegion(Vector2 screenPosition, out int regionId)
+    {
+        regionId = 0;
+
+        if (_minimapManager == null || _mapImage == null || _mapRect == null)
+            return false;
+
+        if (!TryGetNormalizedMapPoint(screenPosition, out var mapPoint))
+            return false;
+
+        return _minimapManager.TryGetRegionId(mapPoint, out regionId);
+    }
+
+    private bool TryGetNormalizedMapPoint(Vector2 screenPosition, out Vector2 mapPoint)
+    {
+        mapPoint = default;
+
+        if (_mapImage == null || _mapRect == null)
+            return false;
+
+        var eventCamera = GetUiCamera();
+
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_mapRect, screenPosition, eventCamera, out var localPoint))
+            return false;
+
+        if (!TryGetLocalNormalizedPoint(localPoint, out var localNormalized))
+            return false;
+
+        var uvRect = _mapImage.uvRect;
+
+        mapPoint = new Vector2(
+            uvRect.x + localNormalized.x * uvRect.width,
+            uvRect.y + localNormalized.y * uvRect.height
+        );
+
+        return mapPoint.x >= 0f &&
+               mapPoint.x <= 1f &&
+               mapPoint.y >= 0f &&
+               mapPoint.y <= 1f;
+    }
+
+    private bool IsPointerOverMap(Vector2 screenPosition)
+    {
+        if (_mapRect == null)
+            return false;
+
+        var eventCamera = GetUiCamera();
+
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_mapRect, screenPosition, eventCamera, out var localPoint))
+            return false;
+
+        return TryGetLocalNormalizedPoint(localPoint, out _);
+    }
+
+    private Camera GetUiCamera()
+    {
+        var canvas = GetComponentInParent<Canvas>();
+
+        if (canvas == null)
+            return null;
+
+        if (canvas.renderMode == RenderMode.ScreenSpaceOverlay)
+            return null;
+
+        if (canvas.worldCamera != null)
+            return canvas.worldCamera;
+
+        return Camera.main;
+    }
+
+    private bool TryGetLocalNormalizedPoint(Vector2 localPoint, out Vector2 localNormalized)
+    {
+        localNormalized = default;
+
+        if (_mapRect == null)
+            return false;
+
+        var rect = _mapRect.rect;
+
+        if (!rect.Contains(localPoint))
+            return false;
+
+        localNormalized = new Vector2(
+            Mathf.InverseLerp(rect.xMin, rect.xMax, localPoint.x),
+            Mathf.InverseLerp(rect.yMin, rect.yMax, localPoint.y)
+        );
+
+        return true;
+    }
+
+    private void ZoomAt(Vector2 screenPosition, float scroll)
+    {
+        if (_mapImage == null || _mapRect == null)
+            return;
+
+        var eventCamera = GetUiCamera();
+
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_mapRect, screenPosition, eventCamera, out var localPoint))
+            return;
+
+        if (!TryGetLocalNormalizedPoint(localPoint, out var localNormalized))
+            return;
+
+        var currentUvRect = _mapImage.uvRect;
+
+        var mapPointBeforeZoom = new Vector2(
+            currentUvRect.x + localNormalized.x * currentUvRect.width,
+            currentUvRect.y + localNormalized.y * currentUvRect.height
+        );
+
+        var currentZoom = 1f / Mathf.Max(currentUvRect.width, 0.0001f);
+        var zoomMultiplier = Mathf.Pow(_zoomStep, scroll);
+        var targetZoom = Mathf.Clamp(currentZoom * zoomMultiplier, _minZoom, Mathf.Max(_minZoom, _maxZoom));
+        var targetSize = 1f / targetZoom;
+
+        SetMapUvRect(new Rect(
+            Mathf.Clamp(mapPointBeforeZoom.x - localNormalized.x * targetSize, 0f, 1f - targetSize),
+            Mathf.Clamp(mapPointBeforeZoom.y - localNormalized.y * targetSize, 0f, 1f - targetSize),
+            targetSize,
+            targetSize
+        ));
     }
 
     private void Transfer()
@@ -116,17 +462,30 @@ public class EnergyManipulatorMapView : MonoBehaviour, IPointerMoveHandler, IPoi
         var registry = EnergyRegistry.Instance;
 
         if (registry == null)
+        {
+            SetInfoText("Energy registry missing");
             return;
+        }
 
-        var deliveredEnergy = new EnergyVector(
-            ReadAmount(_vibeInput),
-            ReadAmount(_electricInput),
-            ReadAmount(_smileInput)
-        );
+        var deliveredEnergy = ReadRequestedEnergy();
+
+        if (deliveredEnergy.IsEmpty)
+        {
+            SetInfoText("Enter energy amount");
+            return;
+        }
+
+        if (!CanTransfer(deliveredEnergy))
+        {
+            SetInfoText("Not enough energy or route unavailable");
+            RefreshAll();
+            return;
+        }
 
         if (!registry.TryTransferEnergy(_sourceRegionId.Value, _targetRegionId.Value, deliveredEnergy))
         {
             SetInfoText("Transfer failed");
+            RefreshAll();
             return;
         }
 
@@ -145,9 +504,19 @@ public class EnergyManipulatorMapView : MonoBehaviour, IPointerMoveHandler, IPoi
 
     private void RefreshHighlights()
     {
-        SetRegionHighlight(_hoverHighlight, _hoveredRegionId >= 0 ? _hoveredRegionId : null, _hoverColor);
+        int? hoverRegion = null;
+
+        if (_hoveredRegionId >= 0 &&
+            _hoveredRegionId != _sourceRegionId &&
+            _hoveredRegionId != _targetRegionId)
+        {
+            hoverRegion = _hoveredRegionId;
+        }
+
+        SetRegionHighlight(_hoverHighlight, hoverRegion, _hoverColor);
         SetRegionHighlight(_sourceHighlight, _sourceRegionId, _sourceColor);
         SetRegionHighlight(_targetHighlight, _targetRegionId, _targetColor);
+
         SyncHighlightUvRects();
     }
 
@@ -169,8 +538,13 @@ public class EnergyManipulatorMapView : MonoBehaviour, IPointerMoveHandler, IPoi
 
     private void RefreshTransferButton()
     {
-        if (_transferButton != null)
-            _transferButton.interactable = _sourceRegionId.HasValue && _targetRegionId.HasValue && HasRequestedEnergy();
+        if (_transferButton == null)
+            return;
+
+        _transferButton.interactable =
+            _sourceRegionId.HasValue &&
+            _targetRegionId.HasValue &&
+            CanTransfer(ReadRequestedEnergy());
     }
 
     private void SetAvailableText(TMP_Text text, EnergyType energyType)
@@ -180,7 +554,7 @@ public class EnergyManipulatorMapView : MonoBehaviour, IPointerMoveHandler, IPoi
 
         if (!_sourceRegionId.HasValue)
         {
-            text.text = $"{energyType}: source not selected";
+            text.text = $"{energyType}: select source";
             return;
         }
 
@@ -200,18 +574,41 @@ public class EnergyManipulatorMapView : MonoBehaviour, IPointerMoveHandler, IPoi
             return;
         }
 
-        var transferable = registry.GetTransferableAmount(_sourceRegionId.Value, _targetRegionId.Value, energyType);
         var cost = registry.GetTransferCost(_sourceRegionId.Value, _targetRegionId.Value, energyType);
-        text.text = float.IsPositiveInfinity(cost)
-            ? $"{energyType}: unavailable"
-            : $"{energyType}: {transferable:0.##} available, cost x{1f + cost:0.##}";
+
+        if (float.IsPositiveInfinity(cost))
+        {
+            text.text = $"{energyType}: route unavailable";
+            return;
+        }
+
+        var transferable = registry.GetTransferableAmount(_sourceRegionId.Value, _targetRegionId.Value, energyType);
+        text.text = $"{energyType}: {transferable:0.##} available, cost x{1f + Mathf.Max(0f, cost):0.##}";
     }
 
-    private bool HasRequestedEnergy()
+    private bool CanTransfer(EnergyVector requestedEnergy)
     {
-        return ReadAmount(_vibeInput) > 0f ||
-               ReadAmount(_electricInput) > 0f ||
-               ReadAmount(_smileInput) > 0f;
+        if (!_sourceRegionId.HasValue || !_targetRegionId.HasValue || requestedEnergy.IsEmpty)
+            return false;
+
+        var registry = EnergyRegistry.Instance;
+
+        if (registry == null)
+            return false;
+
+        for (var i = 0; i < EnergyTypeEnum.Values.Length; i++)
+        {
+            var energyType = EnergyTypeEnum.Values[i];
+            var amount = requestedEnergy.Get(energyType);
+
+            if (amount <= 0f)
+                continue;
+
+            if (amount > registry.GetTransferableAmount(_sourceRegionId.Value, _targetRegionId.Value, energyType) + 0.0001f)
+                return false;
+        }
+
+        return true;
     }
 
     private void OnInputChanged(string value)
@@ -219,56 +616,14 @@ public class EnergyManipulatorMapView : MonoBehaviour, IPointerMoveHandler, IPoi
         RefreshTransferButton();
     }
 
-    private bool TryGetRegion(PointerEventData eventData, out int regionId)
+    private void SetMapUvRect(Rect uvRect)
     {
-        var eventCamera = GetEventCamera(eventData);
-        var screenPosition = eventData != null ? eventData.position : default;
-        return TryGetRegion(screenPosition, eventCamera, out regionId);
-    }
+        if (_mapImage == null)
+            return;
 
-    private bool TryGetRegion(Vector2 screenPosition, Camera eventCamera, out int regionId)
-    {
-        regionId = 0;
-
-        if (_minimapManager == null || _mapImage == null || _mapRect == null)
-            return false;
-
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_mapRect, screenPosition, eventCamera, out var localPoint))
-            return false;
-
-        var rect = _mapRect.rect;
-
-        if (!rect.Contains(localPoint))
-            return false;
-
-        var localNormalized = new Vector2(
-            Mathf.InverseLerp(rect.xMin, rect.xMax, localPoint.x),
-            Mathf.InverseLerp(rect.yMin, rect.yMax, localPoint.y)
-        );
-
-        var uvRect = _mapImage.uvRect;
-        var mapPoint = new Vector2(
-            uvRect.x + localNormalized.x * uvRect.width,
-            uvRect.y + localNormalized.y * uvRect.height
-        );
-
-        return _minimapManager.TryGetRegionId(mapPoint, out regionId);
-    }
-
-    private static Camera GetEventCamera(PointerEventData eventData)
-    {
-        if (eventData == null)
-            return null;
-
-        if (eventData.pressEventCamera != null)
-            return eventData.pressEventCamera;
-
-        if (eventData.enterEventCamera != null)
-            return eventData.enterEventCamera;
-
-        return eventData.pointerCurrentRaycast.module != null
-            ? eventData.pointerCurrentRaycast.module.eventCamera
-            : null;
+        _mapImage.uvRect = uvRect;
+        SyncHighlightUvRects();
+        RefreshMarkers();
     }
 
     private void SetHoveredRegion(int regionId)
@@ -301,7 +656,16 @@ public class EnergyManipulatorMapView : MonoBehaviour, IPointerMoveHandler, IPoi
         }
 
         image.enabled = true;
-        image.texture = _minimapManager.GetRegionHighlightTexture(regionId.Value, color);
+
+        // ВАЖНО: текстуру просим белую, а цвет задаём через RawImage.color.
+        // Иначе если MinimapManager кеширует texture только по regionId,
+        // target может получить белую hover-текстуру.
+        image.texture = _minimapManager.GetRegionHighlightTexture(
+            regionId.Value,
+            new Color32(255, 255, 255, 255)
+        );
+
+        image.color = color;
     }
 
     private void SyncHighlightUvRects()
@@ -325,14 +689,18 @@ public class EnergyManipulatorMapView : MonoBehaviour, IPointerMoveHandler, IPoi
         if (info == null)
             return;
 
+        // Отменяем выбранный target-регион
+        _targetRegionId = null;
+
         _selectedObjectId = info.StableId;
         SetInfoText(BuildObjectInfo(info));
-        RefreshMarkers();
+        RefreshAll();
     }
 
     private string BuildObjectInfo(MinimapObjectInfo info)
     {
         var builder = new StringBuilder();
+
         builder.AppendLine($"ID #{info.StableId}");
         builder.AppendLine($"Type: {(info.Kind == MinimapObjectKind.Building ? "Building" : info.PropType.ToString())}");
         builder.AppendLine($"Biome: {info.BiomeType}");
@@ -361,6 +729,16 @@ public class EnergyManipulatorMapView : MonoBehaviour, IPointerMoveHandler, IPoi
             _infoText.text = text;
     }
 
+    private void ClearSelection()
+    {
+        _sourceRegionId = null;
+        _targetRegionId = null;
+        _selectedObjectId = null;
+        SetHoveredRegion(-1);
+        RefreshAll();
+        SetInfoText("Select source region");
+    }
+
     private void ClearInputs()
     {
         SetInputText(_vibeInput, string.Empty);
@@ -372,6 +750,15 @@ public class EnergyManipulatorMapView : MonoBehaviour, IPointerMoveHandler, IPoi
     {
         if (input != null)
             input.SetTextWithoutNotify(value);
+    }
+
+    private EnergyVector ReadRequestedEnergy()
+    {
+        return new EnergyVector(
+            ReadAmount(_vibeInput),
+            ReadAmount(_electricInput),
+            ReadAmount(_smileInput)
+        );
     }
 
     private static float ReadAmount(TMP_InputField input)
@@ -390,8 +777,11 @@ public class EnergyManipulatorMapView : MonoBehaviour, IPointerMoveHandler, IPoi
 
     private void BindInput(TMP_InputField input)
     {
-        if (input != null)
-            input.onValueChanged.AddListener(OnInputChanged);
+        if (input == null)
+            return;
+
+        input.onValueChanged.RemoveListener(OnInputChanged);
+        input.onValueChanged.AddListener(OnInputChanged);
     }
 
     private void UnbindInput(TMP_InputField input)
@@ -446,7 +836,9 @@ public class EnergyManipulatorMapView : MonoBehaviour, IPointerMoveHandler, IPoi
         if (input == null)
         {
             var inputRoot = FindChild(row, "Input");
-            input = inputRoot != null ? inputRoot.GetComponentInChildren<TMP_InputField>(true) : row.GetComponentInChildren<TMP_InputField>(true);
+            input = inputRoot != null
+                ? inputRoot.GetComponentInChildren<TMP_InputField>(true)
+                : row.GetComponentInChildren<TMP_InputField>(true);
         }
 
         if (availableText == null)
