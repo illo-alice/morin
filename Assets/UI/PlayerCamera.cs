@@ -14,12 +14,16 @@ public class PlayerCamera : MonoBehaviour
     
     public void Awake()
     {
+        if (_camera == null)
+            _camera = GetComponent<Camera>();
+
         instance = this;
         OnInstanceCreated.Invoke(this);
     }
 
     private void OnDestroy()
     {
-        OnInstanceCreated.RemoveAllListeners();
+        if (instance == this)
+            instance = null;
     }
 }

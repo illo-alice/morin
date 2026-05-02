@@ -232,12 +232,10 @@ public sealed class EnergyManipulatorInteractable : MonoBehaviour, IInteractable
 
     private void ResolveReferences()
     {
-        if (_cameraTransform == null)
-        {
-            var playerCamera = PlayerCamera.instance;
-            var camera = playerCamera != null ? playerCamera.Value : Camera.main;
-            _cameraTransform = camera != null ? camera.transform : null;
-        }
+        var camera = ResolvePlayerCamera();
+
+        if (camera != null)
+            _cameraTransform = camera.transform;
 
         if (_playerController == null)
             _playerController = FindFirstObjectByType<FirstPersonPlayerController>();
@@ -253,7 +251,7 @@ public sealed class EnergyManipulatorInteractable : MonoBehaviour, IInteractable
         var camera = _cameraTransform != null ? _cameraTransform.GetComponent<Camera>() : null;
 
         if (camera == null)
-            camera = Camera.main;
+            camera = ResolvePlayerCamera();
 
         if (camera == null)
             return;
@@ -282,6 +280,16 @@ public sealed class EnergyManipulatorInteractable : MonoBehaviour, IInteractable
 
         _canvases = GetComponentsInChildren<Canvas>(true);
         return _canvases;
+    }
+
+    private static Camera ResolvePlayerCamera()
+    {
+        var playerCamera = PlayerCamera.instance;
+
+        if (playerCamera != null && playerCamera.Value != null)
+            return playerCamera.Value;
+
+        return Camera.main;
     }
 
     private void RestoreCanvasEventCameras()

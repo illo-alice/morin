@@ -80,6 +80,8 @@ public sealed class PlayerCrosshairView : MonoBehaviour
     {
         if (_defaultSprite == null && _crosshairImage != null)
             _defaultSprite = _crosshairImage.sprite;
+
+        DisableRaycastTarget();
     }
 
     public void SetCrosshair(string id)
@@ -167,8 +169,16 @@ public sealed class PlayerCrosshairView : MonoBehaviour
         if (_crosshairImage == null)
             return;
 
+        DisableRaycastTarget();
+
         var shouldShow = _activityManager == null || !_activityManager.HasActiveActivity;
         _crosshairImage.enabled = shouldShow;
+    }
+
+    private void DisableRaycastTarget()
+    {
+        if (_crosshairImage != null)
+            _crosshairImage.raycastTarget = false;
     }
 
     [Serializable]
