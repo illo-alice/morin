@@ -1,5 +1,120 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1028269027378484982
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1179246228900622800}
+  - component: {fileID: 2818321104014777327}
+  - component: {fileID: 6330359800584046120}
+  m_Layer: 0
+  m_Name: Zone Collider
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1179246228900622800
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1028269027378484982}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1339792472233896997}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2818321104014777327
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1028269027378484982}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b47a7a6e19f1289469c75ac359d63bb5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ColliderBehaviour
+  OnTriggerEntered:
+    m_PersistentCalls:
+      m_Calls: []
+  OnTriggerExited:
+    m_PersistentCalls:
+      m_Calls: []
+  OnTriggerStayed:
+    m_PersistentCalls:
+      m_Calls: []
+  OnCollisionEntered:
+    m_PersistentCalls:
+      m_Calls: []
+  OnCollisionExited:
+    m_PersistentCalls:
+      m_Calls: []
+  OnCollisionStayed:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!65 &6330359800584046120
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1028269027378484982}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.1942506, y: 3.5729775, z: 0.8500433}
+  m_Center: {x: -0.09391332, y: 1.2864888, z: -0.29782504}
+--- !u!1 &1882649173683226924
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 291988554414821206}
+  m_Layer: 0
+  m_Name: Confirm Position
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &291988554414821206
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1882649173683226924}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.60876137, z: 0, w: 0.7933534}
+  m_LocalPosition: {x: 0.161, y: 0, z: 0.839}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1339792472233896997}
+  m_LocalEulerAnglesHint: {x: 0, y: 75, z: 0}
 --- !u!1 &3583464014615052438
 GameObject:
   m_ObjectHideFlags: 0
@@ -13,9 +128,9 @@ GameObject:
   - component: {fileID: 6508353656667657335}
   - component: {fileID: 5010757808710039770}
   - component: {fileID: 4321228832943844690}
-  - component: {fileID: 5348581897220697469}
   - component: {fileID: 4096655515183887752}
   - component: {fileID: 7513415997796436794}
+  - component: {fileID: 3133823835348458622}
   m_Layer: 7
   m_Name: SM_Building_Door_02_R
   m_TagString: Untagged
@@ -138,21 +253,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!114 &5348581897220697469
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3583464014615052438}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ee32c5d86001e6d4e8102e744cb53a0d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Door
-  OnStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
 --- !u!114 &4096655515183887752
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -165,7 +265,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 168124df49cd197449157917d2252444, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DoorAnimationHelper
-  _door: {fileID: 5348581897220697469}
+  _door: {fileID: 3133823835348458622}
   _animator: {fileID: 4321228832943844690}
   _opened: Opened
   _closed: Closed
@@ -181,7 +281,64 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64ac5313b2e007942acf6b77873d0198, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PropDeltaId
-  _id: 0
+  _id: 3
+--- !u!114 &3133823835348458622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3583464014615052438}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5d412666c9e3994a82e26cef4e197c3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DoorWithStealthMode
+  OnStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  _snapPosition: {fileID: 2957156396809501792}
+  _confirmSnapPosition: {fileID: 291988554414821206}
+  _playerLayerName: Player
+  _snapDuration: 0.35
+  _confirmSnapDuration: 0.25
+  _returnDuration: 0.25
+  _snapEase: 9
+  _confirmSnapEase: 9
+  _returnEase: 9
+  _doorAnimationWaitTime: 0.15
+  _colliderBehaviour: {fileID: 2818321104014777327}
+--- !u!1 &5193334710827404057
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2957156396809501792}
+  m_Layer: 0
+  m_Name: Snap Position
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2957156396809501792
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5193334710827404057}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.3109129, z: -0, w: 0.95043844}
+  m_LocalPosition: {x: -0.035, y: 0, z: -0.296}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1339792472233896997}
+  m_LocalEulerAnglesHint: {x: 0, y: 36.229, z: 0}
 --- !u!1 &6831737082365402453
 GameObject:
   m_ObjectHideFlags: 0
@@ -215,6 +372,9 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7354583776216129224}
+  - {fileID: 2957156396809501792}
+  - {fileID: 291988554414821206}
+  - {fileID: 1179246228900622800}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &825099126255819014

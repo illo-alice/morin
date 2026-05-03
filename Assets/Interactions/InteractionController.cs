@@ -156,9 +156,12 @@ public class InteractionController : MonoBehaviour
             return false;
 
         var screenPoint = GetUiScreenPoint();
+
         var eventData = new PointerEventData(EventSystem.current)
         {
-            position = screenPoint
+            position = screenPoint,
+            pressPosition = screenPoint,
+            button = PointerEventData.InputButton.Left
         };
 
         _uiResults.Clear();
@@ -182,7 +185,11 @@ public class InteractionController : MonoBehaviour
             if (selectable != null && (!selectable.IsActive() || !selectable.interactable))
                 continue;
 
-            var handled = ExecuteEvents.ExecuteHierarchy(target, eventData, ExecuteEvents.pointerClickHandler);
+            var handled = ExecuteEvents.ExecuteHierarchy(
+                target,
+                eventData,
+                ExecuteEvents.pointerClickHandler
+            );
 
             if (selectable != null)
             {
@@ -211,12 +218,6 @@ public class InteractionController : MonoBehaviour
 
     private Vector2 GetUiScreenPoint()
     {
-        var playerCamera = PlayerCamera.instance;
-        var camera = _uiCamera != null ? _uiCamera : playerCamera != null ? playerCamera.Value : Camera.main;
-
-        if (camera != null && _rayOrigin != null)
-            return camera.WorldToScreenPoint(_rayOrigin.position + _rayOrigin.forward * _rayDistance);
-
         return new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
     }
 

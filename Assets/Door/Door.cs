@@ -3,6 +3,14 @@ using UnityEngine.Events;
 
 public class Door : MonoBehaviour, IInteractable, IPropDeltaHandler
 {
+    [SerializeField] private Transform _closeCheckPosition;
+    [SerializeField] private float _autoCloseDistance = 2f;
+
+    public bool blocked;
+    
+    public Vector3 CloseCheckPosition =>
+        _closeCheckPosition != null ? _closeCheckPosition.position : transform.position;
+
     [System.Serializable]
     private struct DoorDelta
     {
@@ -17,6 +25,11 @@ public class Door : MonoBehaviour, IInteractable, IPropDeltaHandler
     public DoorState State => _state;
     public PropDeltaKey DeltaId => _deltaId;
 
+    public bool ShouldCloseFor(Transform target)
+    {
+        return (target.position - CloseCheckPosition).sqrMagnitude >= _autoCloseDistance * _autoCloseDistance;
+    }
+    
     public void SetId(PropDeltaKey id)
     {
         _deltaId = id;
@@ -24,7 +37,8 @@ public class Door : MonoBehaviour, IInteractable, IPropDeltaHandler
     
     public virtual void Interact()
     {
-        SetState(_state == DoorState.Open ? DoorState.Close : DoorState.Open);
+        if (!blocked)
+            SetState(_state == DoorState.Open ? DoorState.Close : DoorState.Open);
     }
 
     public bool TryCaptureDelta(out string deltaJson)

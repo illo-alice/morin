@@ -224,7 +224,7 @@ GameObject:
   - component: {fileID: 4648812707232578588}
   - component: {fileID: 1497468113369472010}
   - component: {fileID: 8085343011149275431}
-  m_Layer: 7
+  m_Layer: 0
   m_Name: Cube (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -522,7 +522,7 @@ GameObject:
   - component: {fileID: 5559926702831815162}
   - component: {fileID: 383454715884443726}
   - component: {fileID: 4900467844106212585}
-  m_Layer: 7
+  m_Layer: 0
   m_Name: Cube (3)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -634,7 +634,7 @@ GameObject:
   - component: {fileID: 6373227361984612578}
   - component: {fileID: 4274158291689278245}
   - component: {fileID: 7733272080673816556}
-  m_Layer: 7
+  m_Layer: 0
   m_Name: Cube (4)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -899,6 +899,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnergyTube
   _recipeGenerator: {fileID: 0}
   _collectionPanel: {fileID: 8781641297967359535}
+  _building: {fileID: 0}
   _loadedIngredientVisualRoot: {fileID: 8031748414303460958}
   _requireHeldVisual: 1
   _consumeInventoryItem: 1
@@ -1156,7 +1157,7 @@ GameObject:
   - component: {fileID: 1983075370246416720}
   - component: {fileID: 1346697155520232752}
   - component: {fileID: 3971911536162617445}
-  m_Layer: 7
+  m_Layer: 0
   m_Name: Cube (2)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1302,6 +1303,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64a06c557f5becb4f9df4247ef534ff7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnergyCollectionPanel
+  _building: {fileID: 0}
   _biomeFilter:
     _previousButton: {fileID: 8830123349382077754}
     _nextButton: {fileID: 6575141473571141996}
@@ -1325,6 +1327,7 @@ MonoBehaviour:
   _nextIngredientText: {fileID: 1897071257421082063}
   _startedText: Collection started
   _noNextIngredientText: No ingredient needed
+  _completedText: Collection limit reached
 --- !u!1 &8634361392972049582
 GameObject:
   m_ObjectHideFlags: 0
