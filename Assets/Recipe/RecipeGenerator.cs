@@ -7,6 +7,7 @@ public class RecipeGenerator : MonoBehaviour, IBuildingBootable
     [SerializeField] private int _weakSize = 3;
     [SerializeField] private int _normalSize = 6;
     [SerializeField] private int _strongSize = 9;
+    [SerializeField] private int _sequenceNumber;
     [SerializeField, TextArea(3, 10)] private string _correctRecipeIngredients;
     
     private Dictionary<Recipe.Key, Recipe> _recipes = new();
@@ -14,7 +15,7 @@ public class RecipeGenerator : MonoBehaviour, IBuildingBootable
     private BuildingData _buildingData;
     private Recipe.Key _currentKey;
     
-    public int SequenceNumber => 0;
+    public int SequenceNumber => _sequenceNumber;
     public Recipe CurrentRecipe => Get(_currentKey);
 
     public void Boot(Building building)

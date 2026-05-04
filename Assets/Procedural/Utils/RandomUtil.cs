@@ -68,6 +68,11 @@ public static class RandomUtil
             .OrderBy(item => item.Sort)
             .Select(item => item.Value);
     }
+    
+    public static Queue<T> MixedQueue<T>(this IEnumerable<T> source, int salt = 0)
+    {
+        return new Queue<T>(source.Mixed(salt));
+    }
 
     public static SpiritType GetSpiritType(int chunkX, int chunkY, int propIndex, PropData prop, int biomeRegionId)
     {

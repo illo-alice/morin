@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbe13ce8bb1e2874990649d03d5b7c4b, type: 3}
+  m_Name: Yellow
+  m_EditorClassIdentifier: Assembly-CSharp::EvidenceDefinition
+  id: 9
+  evidenceName: Yellow
+  prefab: {fileID: 4805752064757576044, guid: dd1553afe2be36a4292b1a5221852e9e, type: 3}

@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -10,13 +9,13 @@ public class InteractionController : MonoBehaviour
     [SerializeField] private Transform _rayOrigin;
     [SerializeField] private float _rayDistance = 3f;
     [SerializeField] private LayerMask _interactionMask = Physics.DefaultRaycastLayers;
-    [SerializeField] private Camera _uiCamera;
-    [SerializeField] private GraphicRaycaster[] _uiRaycasters;
-    [SerializeField] private bool _autoFindUiRaycasters = true;
 
     private InputSystem_Actions _inputActions;
+
+    private readonly List<GraphicRaycaster> _uiRaycasters = new();
     private readonly List<RaycastResult> _uiResults = new();
     private readonly RaycastHit[] _hoverHits = new RaycastHit[32];
+
     private InputSystem_Actions.PlayerActions PlayerActions => _inputActions.Player;
 
     public bool HasHoverHit { get; private set; }
@@ -26,7 +25,7 @@ public class InteractionController : MonoBehaviour
     public int HoveredLayer => HoveredObject != null ? HoveredObject.layer : -1;
 
     public static InteractionController instance;
-    
+
     private void Awake()
     {
         instance = this;
@@ -40,23 +39,46 @@ public class InteractionController : MonoBehaviour
     private void OnEnable()
     {
         _inputActions ??= new InputSystem_Actions();
+
         PlayerActions.Interact.started += TryInteractWithCtx;
         PlayerActions.Enable();
     }
 
     private void OnDisable()
     {
-        if (_inputActions != null)
-        {
-            PlayerActions.Interact.started -= TryInteractWithCtx;
-            PlayerActions.Disable();
-        }
+        if (_inputActions == null)
+            return;
+
+        PlayerActions.Interact.started -= TryInteractWithCtx;
+        PlayerActions.Disable();
     }
 
     private void OnDestroy()
     {
+        if (instance == this)
+            instance = null;
+
         _inputActions?.Dispose();
         _inputActions = null;
+
+        _uiRaycasters.Clear();
+    }
+
+    public void RegisterRaycaster(GraphicRaycaster raycaster)
+    {
+        if (raycaster == null)
+            return;
+
+        if (!_uiRaycasters.Contains(raycaster))
+            _uiRaycasters.Add(raycaster);
+    }
+
+    public void UnregisterRaycaster(GraphicRaycaster raycaster)
+    {
+        if (raycaster == null)
+            return;
+
+        _uiRaycasters.Remove(raycaster);
     }
 
     private void TryInteractWithCtx(InputAction.CallbackContext ctx)
@@ -105,6 +127,7 @@ public class InteractionController : MonoBehaviour
 
         var origin = _rayOrigin.position;
         var direction = _rayOrigin.forward;
+
         var hitCount = Physics.RaycastNonAlloc(
             origin,
             direction,
@@ -150,9 +173,9 @@ public class InteractionController : MonoBehaviour
         if (EventSystem.current == null)
             return false;
 
-        var raycasters = GetUiRaycasters();
+        RemoveInvalidRaycasters();
 
-        if (raycasters == null || raycasters.Length == 0)
+        if (_uiRaycasters.Count == 0)
             return false;
 
         var screenPoint = GetUiScreenPoint();
@@ -166,10 +189,14 @@ public class InteractionController : MonoBehaviour
 
         _uiResults.Clear();
 
-        for (var i = 0; i < raycasters.Length; i++)
+        for (var i = 0; i < _uiRaycasters.Count; i++)
         {
-            if (raycasters[i] != null && raycasters[i].isActiveAndEnabled)
-                raycasters[i].Raycast(eventData, _uiResults);
+            var raycaster = _uiRaycasters[i];
+
+            if (raycaster == null || !raycaster.isActiveAndEnabled)
+                continue;
+
+            raycaster.Raycast(eventData, _uiResults);
         }
 
         if (_uiResults.Count == 0)
@@ -191,32 +218,28 @@ public class InteractionController : MonoBehaviour
                 ExecuteEvents.pointerClickHandler
             );
 
-            if (selectable != null)
-            {
-                EventSystem.current.SetSelectedGameObject(selectable.gameObject, eventData);
-                return true;
-            }
+            if (!handled)
+                continue;
 
-            if (handled)
-                return true;
+            if (selectable != null)
+                EventSystem.current.SetSelectedGameObject(selectable.gameObject, eventData);
+
+            return true;
         }
 
         return false;
     }
 
-    private GraphicRaycaster[] GetUiRaycasters()
+    private void RemoveInvalidRaycasters()
     {
-        if (_uiRaycasters != null && _uiRaycasters.Length > 0)
-            return _uiRaycasters;
-
-        if (!_autoFindUiRaycasters)
-            return _uiRaycasters;
-
-        _uiRaycasters = FindObjectsByType<GraphicRaycaster>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-        return _uiRaycasters;
+        for (var i = _uiRaycasters.Count - 1; i >= 0; i--)
+        {
+            if (_uiRaycasters[i] == null)
+                _uiRaycasters.RemoveAt(i);
+        }
     }
 
-    private Vector2 GetUiScreenPoint()
+    private static Vector2 GetUiScreenPoint()
     {
         return new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
     }

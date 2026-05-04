@@ -6,13 +6,13 @@ public class IngredientSpawner : MonoBehaviour, IPropDeltaHandler, IBuildingBoot
 {
     [SerializeField] private List<Transform> _spawnPoints;
     [SerializeField] private RecipeGenerator _recipeGenerator;
-
+    [SerializeField] private int _sequenceNumber;
     private int _spawnedCount;
     private int _spawnSeed;
     private readonly HashSet<int> _spawnedSlots = new();
     private readonly HashSet<int> _usedSpawnPointIndices = new();
 
-    public int SequenceNumber => 1;
+    public int SequenceNumber => _sequenceNumber;
 
     private enum IngredientSpawnMethod
     {
