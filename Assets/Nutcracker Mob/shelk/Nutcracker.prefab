@@ -1,5 +1,102 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &183260870122100010
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 183260870122100011}
+  - component: {fileID: 183260870122100012}
+  - component: {fileID: 183260870122100013}
+  m_Layer: 0
+  m_Name: Attack Zone
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &183260870122100011
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 183260870122100010}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.1, z: 0.85}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 393147867453012460}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!135 &183260870122100012
+SphereCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 183260870122100010}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Radius: 1.15
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &183260870122100013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 183260870122100010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dd67e6c41084965ad2110e94d647f83, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutcrackerAttackZone
+--- !u!1 &183260870122100020
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 183260870122100021}
+  m_Layer: 0
+  m_Name: Vision Eye
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &183260870122100021
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 183260870122100020}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.65, z: 0.35}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 393147867453012460}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2973876409070345652
 GameObject:
   m_ObjectHideFlags: 0
@@ -12,6 +109,9 @@ GameObject:
   - component: {fileID: 314475895172604907}
   - component: {fileID: 7048846643085061479}
   - component: {fileID: 8440305919202836402}
+  - component: {fileID: 183260870122100001}
+  - component: {fileID: 183260870122100002}
+  - component: {fileID: 183260870122100005}
   m_Layer: 0
   m_Name: Nutcracker
   m_TagString: Untagged
@@ -34,6 +134,8 @@ Transform:
   m_Children:
   - {fileID: 3555168754095848747}
   - {fileID: 8297180216870820290}
+  - {fileID: 183260870122100011}
+  - {fileID: 183260870122100021}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!195 &314475895172604907
@@ -76,7 +178,7 @@ MonoBehaviour:
   _doorLayer:
     serializedVersion: 2
     m_Bits: 128
-  _tickOnUpdate: 1
+  tickOpUpdate: 0
 --- !u!136 &8440305919202836402
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -100,6 +202,57 @@ CapsuleCollider:
   m_Height: 2.677841
   m_Direction: 1
   m_Center: {x: 0, y: 1.3808001, z: 0}
+--- !u!114 &183260870122100001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2973876409070345652}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64ac5313b2e007942acf6b77873d0198, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PropDeltaId
+  _id: 18
+--- !u!114 &183260870122100002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2973876409070345652}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d05b875a7d17493e88349b4e4bff78fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutcrackerPositionDeltaHandler
+  _target: {fileID: 393147867453012460}
+  _agent: {fileID: 314475895172604907}
+--- !u!114 &183260870122100005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2973876409070345652}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 651eb7d2527d45508fd1b187488df39a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutcrackerAttackController
+  _animator: {fileID: 6487850656232696544}
+  _attackZone: {fileID: 183260870122100013}
+  _attackName: attack
+  _attackIndexName: attackIndex
+  _speedName: speed
+  _maxAttackSpeed: 2
+  _attacks:
+  - minDamage: 8
+    maxDamage: 14
+    cooldown: 1.25
+    damageDelay: 0.35
+    animationIndex: 0
 --- !u!1 &3379179925564664810
 GameObject:
   m_ObjectHideFlags: 0
@@ -111,6 +264,7 @@ GameObject:
   - component: {fileID: 1735935272296273923}
   - component: {fileID: 5636852917997067019}
   - component: {fileID: 6614970563810514949}
+  - component: {fileID: 183260870122100014}
   m_Layer: 0
   m_Name: States
   m_TagString: Untagged
@@ -145,6 +299,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 443bf32fe6bccee4292997ac01ad2a31, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PatrolState
+  _doorOpener: {fileID: 7048846643085061479}
   _points:
   - {fileID: 0}
   - {fileID: 0}
@@ -208,13 +363,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de3db558500189b48ab48832d67ab4fb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CoverState
+  _doorOpener: {fileID: 7048846643085061479}
   _points: []
   _agent: {fileID: 314475895172604907}
   _toPointError: 0.5
   _speed: 1.5
   _speedName: speed
   _animator: {fileID: 6487850656232696544}
+  _covers: []
   _waitTime: 15
+--- !u!114 &183260870122100014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3379179925564664810}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e31bbd90f46f42f4ba30bf8a601402c5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutcrackerChaseState
+  _doorOpener: {fileID: 7048846643085061479}
+  _visionSensor: {fileID: 183260870122100015}
+  _attackZone: {fileID: 183260870122100013}
+  _agent: {fileID: 314475895172604907}
+  _speed: 3.2
+  _stoppingDistance: 1.67
+  _repathInterval: 0.15
+  _turnSpeed: 540
+  _speedName: speed
+  _animator: {fileID: 6487850656232696544}
 --- !u!1 &7357749814093942445
 GameObject:
   m_ObjectHideFlags: 0
@@ -225,6 +404,12 @@ GameObject:
   m_Component:
   - component: {fileID: 8297180216870820290}
   - component: {fileID: 6776280775082144636}
+  - component: {fileID: 183260870122100003}
+  - component: {fileID: 183260870122100004}
+  - component: {fileID: 183260870122100015}
+  - component: {fileID: 183260870122100016}
+  - component: {fileID: 183260870122100017}
+  - component: {fileID: 183260870122100018}
   m_Layer: 0
   m_Name: FSM
   m_TagString: Untagged
@@ -269,8 +454,154 @@ MonoBehaviour:
     customName: 
     position: {x: 558, y: 294}
     size: {x: 0, y: 0}
-  transitions: []
+  - id: c493c8f8842e4625a03298429cbe7f6b
+    state: {fileID: 183260870122100014}
+    customName: Chase
+    position: {x: 820, y: 294}
+    size: {x: 0, y: 0}
+  - id: b7ad8ff0df6e42f6aa1df7b6c1c9a5d4
+    state: {fileID: 6614970563810514949}
+    customName: Cover
+    position: {x: 558, y: 430}
+    size: {x: 0, y: 0}
+  transitions:
+  - id: ee9d7f90a0f348dfa2cbca4b82e2386b
+    fromNodeId: 436700d59c5245f482d117c2f3e5410e
+    toNodeId: c493c8f8842e4625a03298429cbe7f6b
+    displayName: See player
+    isEnabled: 1
+    lineColor: {r: 1, g: 1, b: 1, a: 1}
+    conditions:
+    - condition: {fileID: 183260870122100016}
+      invert: 0
+  - id: 2d2ce67536844315a62d449d597a1e4e
+    fromNodeId: 436700d59c5245f482d117c2f3e5410e
+    toNodeId: b7ad8ff0df6e42f6aa1df7b6c1c9a5d4
+    displayName: Take cover
+    isEnabled: 1
+    lineColor: {r: 1, g: 1, b: 1, a: 1}
+    conditions:
+    - condition: {fileID: 183260870122100017}
+      invert: 0
+  - id: 8b63fd82d97946c9947b62724c07076a
+    fromNodeId: b7ad8ff0df6e42f6aa1df7b6c1c9a5d4
+    toNodeId: c493c8f8842e4625a03298429cbe7f6b
+    displayName: See player
+    isEnabled: 1
+    lineColor: {r: 1, g: 1, b: 1, a: 1}
+    conditions:
+    - condition: {fileID: 183260870122100016}
+      invert: 0
+  - id: e6f620d8310a4bb7ac7a524789a8f192
+    fromNodeId: b7ad8ff0df6e42f6aa1df7b6c1c9a5d4
+    toNodeId: 436700d59c5245f482d117c2f3e5410e
+    displayName: Resume patrol
+    isEnabled: 1
+    lineColor: {r: 1, g: 1, b: 1, a: 1}
+    conditions:
+    - condition: {fileID: 183260870122100018}
+      invert: 0
+  - id: cdbb5e7757064fd1a1b3ca4ed555efbd
+    fromNodeId: c493c8f8842e4625a03298429cbe7f6b
+    toNodeId: 436700d59c5245f482d117c2f3e5410e
+    displayName: Lost player
+    isEnabled: 1
+    lineColor: {r: 1, g: 1, b: 1, a: 1}
+    conditions:
+    - condition: {fileID: 183260870122100016}
+      invert: 1
   startNodeId: 436700d59c5245f482d117c2f3e5410e
+--- !u!114 &183260870122100003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7357749814093942445}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64ac5313b2e007942acf6b77873d0198, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PropDeltaId
+  _id: 19
+--- !u!114 &183260870122100004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7357749814093942445}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae61e4d0668c4b07a8f754f89a9f49ca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NutcrackerFsmStateDeltaHandler
+  _machine: {fileID: 6776280775082144636}
+--- !u!114 &183260870122100015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7357749814093942445}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb66376eef4906749a8f7f5d4d4ba2d3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FsmVisionSensor
+  eye: {fileID: 183260870122100021}
+  range: 11
+  fieldOfView: 110
+  scanInterval: 0.1
+  memoryDuration: 2
+  detectableLayers:
+    serializedVersion: 2
+    m_Bits: 256
+  obstructionLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  scanContinuously: 1
+--- !u!114 &183260870122100016
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7357749814093942445}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e645ecdf1aba45949a22fc1375ae136e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FsmVisionHasTargetCondition
+  sensor: {fileID: 183260870122100015}
+  requireRecentSight: 1
+  recentSightWindow: 2
+--- !u!114 &183260870122100017
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7357749814093942445}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: becdf82a45d82f44ab8274f598e377f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FsmStateElapsedCondition
+  minimumTime: 18
+--- !u!114 &183260870122100018
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7357749814093942445}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: becdf82a45d82f44ab8274f598e377f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FsmStateElapsedCondition
+  minimumTime: 40
 --- !u!1001 &3953252654969133760
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -2211,7 +2211,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 626e690eea296a44b882dc94a0933687, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProceduralPropDeltaRoot
-  _nextId: 16
+  _nextId: 18
 --- !u!114 &1588149335570526980
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -35440,13 +35440,55 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 4539995066877512350, guid: 05184b1dc3086294ca71ac557f0d1e2c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9014848350681933038}
+    - targetCorrespondingSourceObject: {fileID: 8152976613340849728, guid: 05184b1dc3086294ca71ac557f0d1e2c, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6279811714788803080}
   m_SourcePrefab: {fileID: 100100000, guid: 05184b1dc3086294ca71ac557f0d1e2c, type: 3}
+--- !u!1 &728464182742718655 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4539995066877512350, guid: 05184b1dc3086294ca71ac557f0d1e2c, type: 3}
+  m_PrefabInstance: {fileID: 3827297880901358113}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &9014848350681933038
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 728464182742718655}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64ac5313b2e007942acf6b77873d0198, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PropDeltaId
+  _id: 16
 --- !u!4 &2970515951286946577 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2027798104998943024, guid: 05184b1dc3086294ca71ac557f0d1e2c, type: 3}
   m_PrefabInstance: {fileID: 3827297880901358113}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &4915813329190302817 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8152976613340849728, guid: 05184b1dc3086294ca71ac557f0d1e2c, type: 3}
+  m_PrefabInstance: {fileID: 3827297880901358113}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &6279811714788803080
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4915813329190302817}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64ac5313b2e007942acf6b77873d0198, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PropDeltaId
+  _id: 17
 --- !u!1001 &3831241114200183520
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -74253,62 +74295,6 @@ PrefabInstance:
       propertyPath: '_points.Array.data[9]'
       value: 
       objectReference: {fileID: 4028998427616188120}
-    - target: {fileID: 6776280775082144636, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: nodes.Array.size
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 6776280775082144636, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: nodes.Array.data[1].id
-      value: 8aa8fcd8a2d54cc3a79c77904d126472
-      objectReference: {fileID: 0}
-    - target: {fileID: 6776280775082144636, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: transitions.Array.size
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6776280775082144636, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: nodes.Array.data[1].state
-      value: 
-      objectReference: {fileID: 3437680260476191314}
-    - target: {fileID: 6776280775082144636, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: transitions.Array.data[0].id
-      value: be5382cedf3848ed9ad9e36d2736e8ce
-      objectReference: {fileID: 0}
-    - target: {fileID: 6776280775082144636, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: nodes.Array.data[1].position.x
-      value: 775
-      objectReference: {fileID: 0}
-    - target: {fileID: 6776280775082144636, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: nodes.Array.data[1].position.y
-      value: 484
-      objectReference: {fileID: 0}
-    - target: {fileID: 6776280775082144636, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: transitions.Array.data[0].toNodeId
-      value: 8aa8fcd8a2d54cc3a79c77904d126472
-      objectReference: {fileID: 0}
-    - target: {fileID: 6776280775082144636, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: transitions.Array.data[0].isEnabled
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6776280775082144636, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: transitions.Array.data[0].fromNodeId
-      value: 436700d59c5245f482d117c2f3e5410e
-      objectReference: {fileID: 0}
-    - target: {fileID: 6776280775082144636, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: transitions.Array.data[0].lineColor.a
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6776280775082144636, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: transitions.Array.data[0].lineColor.b
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6776280775082144636, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: transitions.Array.data[0].lineColor.g
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6776280775082144636, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: transitions.Array.data[0].lineColor.r
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 7048846643085061479, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
       propertyPath: _tickOnUpdate
       value: 0
@@ -74329,17 +74315,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ad873ddf9061bdf40bfad96ca3b05501, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyDoorOpener
---- !u!114 &3437680260476191314 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 6614970563810514949, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-  m_PrefabInstance: {fileID: 8392474766146607703}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: de3db558500189b48ab48832d67ab4fb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CoverState
 --- !u!4 &8146082306283807675 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 393147867453012460, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}

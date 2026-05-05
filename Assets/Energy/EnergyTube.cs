@@ -1,10 +1,12 @@
+using System;
+using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
 using LiquidVolumeFX;
 using UnityEngine;
 using UnityEngine.Events;
 
-public class EnergyTube : MonoBehaviour, IInteractable
+public class EnergyTube : MonoBehaviour, IInteractable, IPropDeltaHandler
 {
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
     private static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -25,9 +27,6 @@ public class EnergyTube : MonoBehaviour, IInteractable
 
     private List<IngredientData> _loadedItems = new();
     private bool _isAnimatingLoad;
-    private bool _collectionStarted;
-    private Recipe.Key _collectionKey;
-    private int _requiredIngredientCount;
 
     public readonly UnityEvent<bool> OnIngredientLoaded = new();
 
@@ -39,28 +38,22 @@ public class EnergyTube : MonoBehaviour, IInteractable
     private void OnEnable()
     {
         ResolveReferences();
-
-        if (_collectionPanel != null)
-        {
-            _collectionPanel.CollectionStarted += OnCollectionStarted;
-
-            if (_collectionPanel.CollectionStartedState)
-                OnCollectionStarted(_collectionPanel.SelectedKey, _collectionPanel.RequiredIngredientCount);
-        }
+        _collectionPanel.CollectionStarted += OnCollectionStarted;
     }
 
     private void OnDisable()
     {
-        if (_collectionPanel != null)
-            _collectionPanel.CollectionStarted -= OnCollectionStarted;
+        _collectionPanel.CollectionStarted -= OnCollectionStarted;
     }
 
     public bool TryLoad(IngredientData ingredient)
     {
-        if (!_collectionStarted || ingredient == null)
+        if (!_collectionPanel.CollectionStartedState || ingredient == null)
             return false;
 
-        if (_requiredIngredientCount > 0 && _loadedItems.Count >= _requiredIngredientCount)
+        var requiredIngredientCount = _collectionPanel.RequiredIngredientCount;
+
+        if (requiredIngredientCount > 0 && _loadedItems.Count >= requiredIngredientCount)
             return false;
 
         var expectedIngredient = GetNextExpectedIngredient();
@@ -80,10 +73,10 @@ public class EnergyTube : MonoBehaviour, IInteractable
         }
 
         _loadedItems.Add(ingredient);
-        _collectionPanel?.SetProgress(_loadedItems.Count, _requiredIngredientCount);
+        _collectionPanel.SetProgress(_loadedItems.Count, requiredIngredientCount);
         UpdateNextIngredientHint();
 
-        if (_requiredIngredientCount > 0 && _loadedItems.Count >= _requiredIngredientCount)
+        if (requiredIngredientCount > 0 && _loadedItems.Count >= requiredIngredientCount)
         {
             var matchesRecipe = CheckCollectedRecipe();
 
@@ -109,9 +102,6 @@ public class EnergyTube : MonoBehaviour, IInteractable
 
         var loadedView = default(GameObject);
         var heldIngredientView = InventoryHeldIngredientView.Instance;
-
-        if (heldIngredientView == null)
-            heldIngredientView = FindFirstObjectByType<InventoryHeldIngredientView>();
 
         if (heldIngredientView != null)
         {
@@ -197,7 +187,7 @@ public class EnergyTube : MonoBehaviour, IInteractable
                 Destroy(loadedView);
         });
         
-        sequence.AppendCallback(() => visualRoot.rotation = startRotation);
+        sequence.AppendCallback(() => visualRoot.localRotation = startRotation);
         sequence.OnComplete(() => _isAnimatingLoad = false);
         sequence.AppendCallback(() => OnIngredientLoaded.Invoke(countedAsRecipeLoad));
         sequence.OnKill(() => _isAnimatingLoad = false);
@@ -302,28 +292,22 @@ public class EnergyTube : MonoBehaviour, IInteractable
     private void ResolveReferences()
     {
         if (_collectionPanel == null)
-            _collectionPanel = GetComponentInParent<EnergyCollectionPanel>(true);
-
-        if (_collectionPanel == null)
-            _collectionPanel = FindFirstObjectByType<EnergyCollectionPanel>(FindObjectsInactive.Include);
+            _collectionPanel = GetComponentInChildren<EnergyCollectionPanel>(true);
 
         if (_recipeGenerator == null)
             _recipeGenerator = GetComponentInParent<RecipeGenerator>(true);
 
-        if (_recipeGenerator == null)
-            _recipeGenerator = FindFirstObjectByType<RecipeGenerator>(FindObjectsInactive.Include);
-
         if (_building == null)
             _building = GetComponentInParent<Building>(true);
+
+        if (_recipeGenerator == null && _building != null)
+            _recipeGenerator = _building.GetComponentInChildren<RecipeGenerator>(true);
     }
 
     private void OnCollectionStarted(Recipe.Key key, int requiredIngredientCount)
     {
         _loadedItems.Clear();
-        _collectionStarted = true;
-        _collectionKey = key;
-        _requiredIngredientCount = Mathf.Max(0, requiredIngredientCount);
-        _collectionPanel?.SetProgress(0f);
+        _collectionPanel.SetProgress(0f);
         UpdateNextIngredientHint();
     }
 
@@ -332,15 +316,16 @@ public class EnergyTube : MonoBehaviour, IInteractable
         if (ingredient == null)
             return false;
 
-        if (_collectionPanel != null && !_collectionStarted)
+        if (!_collectionPanel.CollectionStartedState)
             return false;
 
-        return _requiredIngredientCount <= 0 || _loadedItems.Count < _requiredIngredientCount;
+        var requiredIngredientCount = _collectionPanel.RequiredIngredientCount;
+        return requiredIngredientCount <= 0 || _loadedItems.Count < requiredIngredientCount;
     }
 
     private bool CheckCollectedRecipe()
     {
-        var recipe = _recipeGenerator != null ? _recipeGenerator.Get(_collectionKey) : null;
+        var recipe = _recipeGenerator != null ? _recipeGenerator.Get(_collectionPanel.SelectedKey) : null;
 
         if (recipe == null || recipe.items == null)
         {
@@ -401,21 +386,17 @@ public class EnergyTube : MonoBehaviour, IInteractable
 
     private void CompleteCollection()
     {
-        _collectionStarted = false;
-        _collectionPanel?.CompleteCollection();
+        _collectionPanel.CompleteCollection();
     }
 
     private void UpdateNextIngredientHint()
     {
-        if (_collectionPanel == null)
-            return;
-
         _collectionPanel.SetNextIngredient(GetNextExpectedIngredient());
     }
 
     private IngredientData GetNextExpectedIngredient()
     {
-        var recipe = _recipeGenerator != null ? _recipeGenerator.Get(_collectionKey) : null;
+        var recipe = _recipeGenerator != null ? _recipeGenerator.Get(_collectionPanel.SelectedKey) : null;
         var nextIndex = _loadedItems.Count;
 
         return recipe != null &&
@@ -450,9 +431,65 @@ public class EnergyTube : MonoBehaviour, IInteractable
 
         return usedItem is IngredientData usedIngredient && usedIngredient.Id == expectedIngredient.Id;
     }
+
+    public bool TryCaptureDelta(out string deltaJson)
+    {
+        var delta = new Delta
+        {
+            loadedItemIds = new List<int>()
+        };
+
+        foreach (var ingredient in _loadedItems)
+        {
+            if (ingredient != null)
+                delta.loadedItemIds.Add(ingredient.Id);
+        }
+
+        deltaJson = JsonUtility.ToJson(delta);
+        return true;
+    }
+
+    public void ApplyDelta(string deltaJson)
+    {
+        if (string.IsNullOrEmpty(deltaJson))
+            return;
+
+        var delta = JsonUtility.FromJson<Delta>(deltaJson);
+
+        _loadedItems.Clear();
+
+        if (delta.loadedItemIds != null)
+        {
+            foreach (var id in delta.loadedItemIds)
+            {
+                if (IngredientPool.TryGetIngredient(id, out var ingredient))
+                    _loadedItems.Add(ingredient);
+            }
+        }
+
+        StartCoroutine(RefreshViewAfterDelta());
+    }
+
+    private IEnumerator RefreshViewAfterDelta()
+    {
+        yield return null;
+        RefreshCollectionView();
+    }
+
+    private void RefreshCollectionView()
+    {
+        _collectionPanel.SetProgress(_loadedItems.Count, _collectionPanel.RequiredIngredientCount);
+        UpdateNextIngredientHint();
+    }
+    
+    [Serializable]
+    public class Delta
+    {
+        public List<int> loadedItemIds;
+    }
 }
 
-[System.Serializable]
+[Serializable]
 public class EnergyTubeIngredientLoadedEvent : UnityEvent<GameObject, IngredientData>
 {
 }

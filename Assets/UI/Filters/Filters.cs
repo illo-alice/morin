@@ -35,7 +35,33 @@ using UnityEngine.UI;
         private T[] _values = Array.Empty<T>();
         private int _index;
 
-        public T Value => _values.Length > 0 ? _values[Mathf.Clamp(_index, 0, _values.Length - 1)] : default;
+        public T Value
+        {
+            get => _values.Length > 0
+                ? _values[Mathf.Clamp(_index, 0, _values.Length - 1)]
+                : default;
+
+            set
+            {
+                if (_values == null || _values.Length == 0)
+                    return;
+
+                int newIndex = Array.IndexOf(_values, value);
+
+                if (newIndex < 0)
+                {
+                    Debug.LogWarning($"Value {value} not found in EnumFilter");
+                    return;
+                }
+
+                if (_index == newIndex)
+                    return;
+
+                _index = newIndex;
+                RefreshText();
+                OnChanged.Invoke(Value);
+            }
+        }
 
         public void Initialize(T[] values)
         {

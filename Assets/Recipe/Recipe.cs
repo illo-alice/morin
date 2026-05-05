@@ -5,6 +5,7 @@ public class Recipe
 {
     public List<IngredientData> items = new();
     
+    [Serializable]
     public struct Key : IEquatable<Key>
     {
         public BiomeType biomeType;

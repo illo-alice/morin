@@ -4,12 +4,15 @@ using UnityEngine;
 
 public class PlayerSpawner : MonoBehaviour, IProgressBootable
 {
+    public static event Action<GameObject> PlayerSpawned;
+
     [SerializeField] private int _bootSequenceNumber = 8;
     [SerializeField] private GameObject _prefab;
     [SerializeField] private Vector3 _spawnOffset;
     [SerializeField] private ChunkStreamer _chunkStreamer;
     
     public int BootSequenceNumber => _bootSequenceNumber;
+    public static GameObject CurrentPlayer { get; private set; }
 
     private GameObject Spawn()
     {
@@ -18,7 +21,10 @@ public class PlayerSpawner : MonoBehaviour, IProgressBootable
         
         spawnPoint += _spawnOffset;
 
-        return Instantiate(_prefab, spawnPoint, Quaternion.identity);
+        CurrentPlayer = Instantiate(_prefab, spawnPoint, Quaternion.identity);
+        PlayerSpawned?.Invoke(CurrentPlayer);
+
+        return CurrentPlayer;
     }
     
     public void Boot()
@@ -48,6 +54,11 @@ public class PlayerSpawner : MonoBehaviour, IProgressBootable
         SetPlayerMovementBlocked(player, false);
         onProgress?.Invoke(new BootProgress(1f, "Player spawned"));
         yield return null;
+    }
+
+    private void OnDestroy()
+    {
+        CurrentPlayer = null;
     }
 
     private static void SetPlayerMovementBlocked(GameObject player, bool blocked)

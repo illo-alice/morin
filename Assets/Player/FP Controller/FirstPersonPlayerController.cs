@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Events;
@@ -75,7 +76,10 @@ public class FirstPersonPlayerController : MonoBehaviour
     private bool _cameraExternalOverride;
 
     private InputSystem_Actions.PlayerActions PlayerActions => _inputActions.Player;
+    public event Action<float, float> StaminaChanged;
+
     public float CurrentStamina => _stamina;
+    public float MaxStamina => Mathf.Max(0f, _maxStamina);
     public float StaminaPercent => _maxStamina <= 0f ? 1f : Mathf.Clamp01(_stamina / _maxStamina);
     public bool IsStaminaDepleted => _staminaWasDepleted;
     public UnityEvent StaminaDepleted => _staminaDepleted;
@@ -153,6 +157,7 @@ public class FirstPersonPlayerController : MonoBehaviour
         
         _characterController = GetComponent<CharacterController>();
         _stamina = Mathf.Max(0f, _maxStamina);
+        NotifyStaminaChanged();
         ResolveCameraReferences();
         CacheControllerShape();
         CacheRotation();
@@ -517,6 +522,7 @@ public class FirstPersonPlayerController : MonoBehaviour
     private bool UpdateStamina(bool wantsToSprint)
     {
         var maxStamina = Mathf.Max(0f, _maxStamina);
+        var previousStamina = _stamina;
 
         if (maxStamina <= 0f)
             return wantsToSprint;
@@ -529,11 +535,13 @@ public class FirstPersonPlayerController : MonoBehaviour
 
             if (_stamina <= 0f)
             {
+                NotifyStaminaChanged(previousStamina);
                 _staminaDepleted.Invoke();
                 _staminaWasDepleted = true;
                 return false;
             }
 
+            NotifyStaminaChanged(previousStamina);
             return true;
         }
 
@@ -549,7 +557,19 @@ public class FirstPersonPlayerController : MonoBehaviour
             _staminaRecovered.Invoke();
         }
 
+        NotifyStaminaChanged(previousStamina);
         return false;
+    }
+
+    private void NotifyStaminaChanged(float previousStamina)
+    {
+        if (!Mathf.Approximately(previousStamina, _stamina))
+            NotifyStaminaChanged();
+    }
+
+    private void NotifyStaminaChanged()
+    {
+        StaminaChanged?.Invoke(_stamina, MaxStamina);
     }
 
     private void CacheControllerShape()

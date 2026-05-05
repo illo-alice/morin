@@ -160,6 +160,17 @@ public class FsmStateMachine : MonoBehaviour
         return true;
     }
 
+    public bool TrySetState(string nodeId)
+    {
+        EnsureInitialized();
+
+        if (!_nodesById.TryGetValue(nodeId, out var node))
+            return false;
+
+        ChangeState(node);
+        return true;
+    }
+
     public bool TryGetNodeById(string nodeId, out FsmStateNode node)
     {
         EnsureInitialized();

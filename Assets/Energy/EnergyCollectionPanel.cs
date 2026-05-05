@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class EnergyCollectionPanel : MonoBehaviour
+public class EnergyCollectionPanel : MonoBehaviour, IPropDeltaHandler
 {
     [SerializeField] private Building _building;
     [SerializeField] private BiomeFilter _biomeFilter;
@@ -17,7 +17,7 @@ public class EnergyCollectionPanel : MonoBehaviour
     [SerializeField] private TMP_Text _nextIngredientText;
     [SerializeField] private string _startedText = "Collection started";
     [SerializeField] private string _noNextIngredientText = "No ingredient needed";
-    [SerializeField] private string _completedText = "Collection limit reached";
+    [SerializeField] private string _completedText = "House limit reached";
 
     private bool _collectionStarted;
     private int _collectionsCompleted;
@@ -39,6 +39,9 @@ public class EnergyCollectionPanel : MonoBehaviour
 
     private void Awake()
     {
+        if (_building == null)
+            _building = GetComponentInParent<Building>(true);
+
         if (_startButtonText != null)
             _startButtonDefaultText = _startButtonText.text;
 
@@ -48,7 +51,7 @@ public class EnergyCollectionPanel : MonoBehaviour
         _mobLevelFilter.Initialize(MobLevelEnum.Values);
         SetProgress(0f);
         SetNextIngredient(null);
-        RefreshStartState();
+        RefreshView();
     }
 
     private void OnEnable()
@@ -108,7 +111,7 @@ public class EnergyCollectionPanel : MonoBehaviour
         _collectionStarted = false;
         _collectionsCompleted++;
         SetNextIngredient(null);
-        RefreshStartState();
+        RefreshView();
     }
 
     private void StartCollection()
@@ -117,22 +120,26 @@ public class EnergyCollectionPanel : MonoBehaviour
             return;
 
         _collectionStarted = true;
-        SetInteractable(false);
         SetProgress(0f);
-
-        if (_startButtonText != null)
-            _startButtonText.text = _startedText;
+        RefreshView();
 
         CollectionStarted?.Invoke(SelectedKey, RequiredIngredientCount);
     }
 
-    private void RefreshStartState()
+    private void RefreshView()
     {
-        var canStart = CanStartCollection;
-        SetInteractable(canStart);
+        SetInteractable(CanStartCollection);
 
         if (_startButtonText != null)
-            _startButtonText.text = canStart ? _startButtonDefaultText : _completedText;
+            _startButtonText.text = GetStartButtonText();
+    }
+
+    private string GetStartButtonText()
+    {
+        if (_collectionStarted)
+            return _startedText;
+
+        return _collectionsCompleted < MaxCollections ? _startButtonDefaultText : _completedText;
     }
 
     private void SetInteractable(bool interactable)
@@ -155,5 +162,45 @@ public class EnergyCollectionPanel : MonoBehaviour
             MobLevel.Strong => 9,
             _ => 0
         };
+    }
+
+    public bool TryCaptureDelta(out string deltaJson)
+    {
+        deltaJson = JsonUtility.ToJson(new Delta
+        {
+            collectionStarted = _collectionStarted,
+            collectionsCompleted = _collectionsCompleted,
+            biome = _biomeFilter.Value,
+            spirit = _spiritFilter.Value,
+            mob = _mobFilter.Value,
+            mobLevel = _mobLevelFilter.Value
+        });
+
+        return true;
+    }
+
+    public void ApplyDelta(string deltaJson)
+    {
+        var delta = JsonUtility.FromJson<Delta>(deltaJson);
+
+        _collectionStarted = delta.collectionStarted;
+        _collectionsCompleted = delta.collectionsCompleted;
+        _biomeFilter.Value = delta.biome;
+        _mobFilter.Value = delta.mob;
+        _spiritFilter.Value = delta.spirit;
+        _mobLevelFilter.Value = delta.mobLevel;
+
+        RefreshView();
+    }
+
+    [Serializable]
+    public struct Delta
+    {
+        public bool collectionStarted;
+        public int collectionsCompleted;
+        public BiomeType biome;
+        public MobLevel mobLevel;
+        public SpiritType spirit;
+        public MobType mob;
     }
 }
