@@ -5,10 +5,24 @@ using UnityEngine.InputSystem;
 
 public class InventoryManager : MonoBehaviour
 {
+    [Serializable]
+    private class StartingSlotItem
+    {
+        [SerializeField, Min(0)] private int slotIndex;
+        [SerializeField] private ScriptableObject itemData;
+        [SerializeField, Min(1)] private int count = 1;
+
+        public int SlotIndex => slotIndex;
+        public int Count => Mathf.Max(1, count);
+        public IItemData ItemData => itemData as IItemData;
+        public UnityEngine.Object Source => itemData;
+    }
+
     public static InventoryManager Instance { get; private set; }
     public event Action<IItemData> SelectedItemChanged;
 
     [SerializeField] private List<InventorySlot> uiSlots = new();
+    [SerializeField] private List<StartingSlotItem> startingItems = new();
     [SerializeField, Min(0.01f)] private float scrollThreshold = 0.5f;
     [SerializeField, Min(0)] private int startingSlotIndex;
     [SerializeField, Min(0)] private int endSlotIndex = 8;
@@ -243,9 +257,54 @@ public class InventoryManager : MonoBehaviour
         }
 
         endSlotIndex = Mathf.Clamp(endSlotIndex, 0, Mathf.Max(0, uiSlots.Count - 1));
+        ApplyStartingItems();
 
         if (uiSlots.Count > 0)
             SelectSlot(Mathf.Clamp(startingSlotIndex, 0, uiSlots.Count - 1), true);
+    }
+
+    private void ApplyStartingItems()
+    {
+        if (startingItems == null)
+            return;
+
+        for (var i = 0; i < startingItems.Count; i++)
+        {
+            var startingItem = startingItems[i];
+
+            if (startingItem == null)
+                continue;
+
+            if (startingItem.SlotIndex < 0 || startingItem.SlotIndex >= _inventoryData.Count)
+            {
+                Debug.LogWarning($"{nameof(InventoryManager)} starting item has invalid slot index {startingItem.SlotIndex}.", this);
+                continue;
+            }
+
+            var itemData = startingItem.ItemData;
+
+            if (itemData == null)
+            {
+                if (startingItem.Source != null)
+                    Debug.LogWarning($"{nameof(InventoryManager)} starting item asset must implement {nameof(IItemData)}.", startingItem.Source);
+
+                continue;
+            }
+
+            var slot = _inventoryData[startingItem.SlotIndex];
+
+            if (!slot.TryAddItem(itemData, out var remainingCount, startingItem.Count))
+                continue;
+
+            if (remainingCount > 0)
+            {
+                Debug.LogWarning(
+                    $"{nameof(InventoryManager)} could not fit {remainingCount} of {itemData.Name} into slot {startingItem.SlotIndex}.",
+                    this);
+            }
+        }
+
+        RefreshAllSlots();
     }
 
     private static void TryAddToSlot(SlotData slot, IItemData itemData, ref int remaining, ref int addedCount)

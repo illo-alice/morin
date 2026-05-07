@@ -2192,11 +2192,11 @@ Transform:
   - {fileID: 3630846748226076218}
   - {fileID: 3707049671788479331}
   - {fileID: 2970515951286946577}
-  - {fileID: 8146082306283807675}
   - {fileID: 9197778127312073642}
   - {fileID: 7610838862414251892}
   - {fileID: 6985157680074450152}
   - {fileID: 3158617897086853477}
+  - {fileID: 6172651457218879412}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4140367981741906411
@@ -2211,7 +2211,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 626e690eea296a44b882dc94a0933687, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProceduralPropDeltaRoot
-  _nextId: 18
+  _nextId: 21
 --- !u!114 &1588149335570526980
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2272,6 +2272,7 @@ Transform:
   - {fileID: 3771707627439781606}
   - {fileID: 740036499655609757}
   - {fileID: 7646564971612473258}
+  - {fileID: 8146082306283807675}
   m_Father: {fileID: 2580142794303762650}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6995413249959275647
@@ -2465,6 +2466,84 @@ MonoBehaviour:
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 23800000, guid: faee2d796e77b0f4d8e59fa407835289, type: 2}
   m_BuildHeightMesh: 0
+--- !u!1 &7149435970534137284
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6172651457218879412}
+  - component: {fileID: 688758113763615058}
+  - component: {fileID: 7778676471436927612}
+  - component: {fileID: 6949604354255425531}
+  m_Layer: 0
+  m_Name: HouseEnergySpiritSpawner
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6172651457218879412
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7149435970534137284}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2580142794303762650}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &688758113763615058
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7149435970534137284}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3a777b803ca97e4ca145786110cf479, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HouseEnergySpiritSpawner
+  _energyTube: {fileID: 8966317285712199390}
+  _building: {fileID: 1588149335570526980}
+  _nutcrackerRoot: {fileID: 6718626841031362531}
+  _spiritPrefab: {fileID: 3300163490306026010, guid: 3d67f2422ee5ed044bf42815a5841647, type: 3}
+  _spiritSpawnPoint: {fileID: 2399005035104776289}
+  _spiritAnchor: {fileID: 6949604354255425531}
+--- !u!114 &7778676471436927612
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7149435970534137284}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64ac5313b2e007942acf6b77873d0198, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PropDeltaId
+  _id: 20
+--- !u!114 &6949604354255425531
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7149435970534137284}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b699c48d8b76d41934b2cf4af4fac6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PersistentWorldObjectAnchor
+  _worldObjectId: 0
 --- !u!1 &8033170799778193947
 GameObject:
   m_ObjectHideFlags: 0
@@ -35489,6 +35568,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PropDeltaId
   _id: 17
+--- !u!114 &8966317285712199390 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5292724851154021631, guid: 05184b1dc3086294ca71ac557f0d1e2c, type: 3}
+  m_PrefabInstance: {fileID: 3827297880901358113}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 728464182742718655}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8dbf12d8ae1d1f44d86d79c915872ef3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnergyTube
 --- !u!1001 &3831241114200183520
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -74013,7 +74103,7 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 2580142794303762650}
+    m_TransformParent: {fileID: 3158617897086853477}
     m_Modifications:
     - target: {fileID: 393147867453012460, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
       propertyPath: m_LocalPosition.x
@@ -74033,15 +74123,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 393147867453012460, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: 393147867453012460, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: 393147867453012460, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: 393147867453012460, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -74059,10 +74149,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: Nutcracker
       objectReference: {fileID: 0}
-    - target: {fileID: 5636852917997067019, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: _doorOpener
-      value: 
-      objectReference: {fileID: 1561209725626038064}
     - target: {fileID: 5636852917997067019, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
       propertyPath: '_points.Array.data[0]'
       value: 
@@ -74244,18 +74330,6 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 32123095764606746}
     - target: {fileID: 6614970563810514949, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: _doorOpener
-      value: 
-      objectReference: {fileID: 1561209725626038064}
-    - target: {fileID: 6614970563810514949, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: _covers.Array.size
-      value: 5
-      objectReference: {fileID: 0}
-    - target: {fileID: 6614970563810514949, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: _points.Array.size
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6614970563810514949, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
       propertyPath: '_covers.Array.data[0]'
       value: 
       objectReference: {fileID: 734793669170369263}
@@ -74275,46 +74349,21 @@ PrefabInstance:
       propertyPath: '_covers.Array.data[4]'
       value: 
       objectReference: {fileID: 6123255511563947354}
-    - target: {fileID: 6614970563810514949, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: '_points.Array.data[5]'
-      value: 
-      objectReference: {fileID: 7575422058675849581}
-    - target: {fileID: 6614970563810514949, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: '_points.Array.data[6]'
-      value: 
-      objectReference: {fileID: 5161771862597960917}
-    - target: {fileID: 6614970563810514949, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: '_points.Array.data[7]'
-      value: 
-      objectReference: {fileID: 8769763410151712227}
-    - target: {fileID: 6614970563810514949, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: '_points.Array.data[8]'
-      value: 
-      objectReference: {fileID: 3776629303080474754}
-    - target: {fileID: 6614970563810514949, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: '_points.Array.data[9]'
-      value: 
-      objectReference: {fileID: 4028998427616188120}
-    - target: {fileID: 7048846643085061479, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
-      propertyPath: _tickOnUpdate
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
---- !u!114 &1561209725626038064 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 7048846643085061479, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
+--- !u!4 &2399005035104776289 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6139238673231784502, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
   m_PrefabInstance: {fileID: 8392474766146607703}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ad873ddf9061bdf40bfad96ca3b05501, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyDoorOpener
+--- !u!1 &6718626841031362531 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2973876409070345652, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}
+  m_PrefabInstance: {fileID: 8392474766146607703}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &8146082306283807675 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 393147867453012460, guid: ca50bd9bc356c7943a821cd5d834e986, type: 3}

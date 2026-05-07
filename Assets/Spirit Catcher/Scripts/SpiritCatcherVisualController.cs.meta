@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: fc955ab3ba5b22145aecfbefb8c8f6f6
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - _spiritCatcherDefinition: {fileID: 11400000, guid: db2b45c63acc7b4448a9f41b67e5e3f4, type: 2}
+  - _prefab: {fileID: 7626738062300269918, guid: efaa220b6686712448c91c301b5a79bc, type: 3}
+  - _anchor: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

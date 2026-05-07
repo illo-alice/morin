@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &735947213729319333
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2197240005722649217}
+  m_Layer: 8
+  m_Name: Spirit Catcher Anchor L
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2197240005722649217
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 735947213729319333}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.05, y: 0.68, z: 1.261}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9041702603384551318}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &777100000000000001
 GameObject:
   m_ObjectHideFlags: 0
@@ -210,13 +241,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1593265583096908939}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.6182596, y: -0.024625752, z: 0.04954557, w: 0.78402424}
-  m_LocalPosition: {x: 0.00127, y: 0.00037, z: -0.00163}
+  m_LocalRotation: {x: 0.61843026, y: 0.019874407, z: -0.0069332, w: 0.78555775}
+  m_LocalPosition: {x: 0.078, y: 0.032, z: -0.152}
   m_LocalScale: {x: 3, y: 3, z: 3}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7200816587553477432}
-  m_LocalEulerAnglesHint: {x: 76.385, y: 5.522, z: 11.577}
+  m_LocalEulerAnglesHint: {x: 76.385, y: 5.522, z: 3.334}
 --- !u!1 &1607108660276231388
 GameObject:
   m_ObjectHideFlags: 0
@@ -249,6 +280,68 @@ Transform:
   - {fileID: 2604387782833815580}
   m_Father: {fileID: 8495519955982359494}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2343761571605652281
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8850172358682441182}
+  - component: {fileID: 3285726725076159597}
+  - component: {fileID: 3319998204694561119}
+  m_Layer: 0
+  m_Name: Spirit Catcher Aim Pose
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8850172358682441182
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2343761571605652281}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.052, y: -0.17, z: 0.319}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3339146953571516668}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3285726725076159597
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2343761571605652281}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc955ab3ba5b22145aecfbefb8c8f6f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpiritCatcherVisualController
+  _spiritCatcherDefinition: {fileID: 11400000, guid: db2b45c63acc7b4448a9f41b67e5e3f4, type: 2}
+  _prefab: {fileID: 7626738062300269918, guid: efaa220b6686712448c91c301b5a79bc, type: 3}
+  _anchor: {fileID: 5225592832910397049}
+--- !u!114 &3319998204694561119
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2343761571605652281}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59312adcdf9535d47990d2eb680ef3de, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpiritCatcherAimController
+  _aimIk: {fileID: 6424430239272640757}
+  _aimBlendSpeed: 8
 --- !u!1 &2634567202236669526
 GameObject:
   m_ObjectHideFlags: 0
@@ -545,6 +638,83 @@ MonoBehaviour:
   _died:
     m_PersistentCalls:
       m_Calls: []
+--- !u!1 &3690969103468868857
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5225592832910397049}
+  m_Layer: 0
+  m_Name: Spirit Catcher Gun Anchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5225592832910397049
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3690969103468868857}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.17928958, y: 0.77668315, z: 0.57557684, w: 0.18256442}
+  m_LocalPosition: {x: 0.126, y: 0.181, z: 0.066}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7200816587553477432}
+  m_LocalEulerAnglesHint: {x: -55.957, y: 118.925, z: 60.797}
+--- !u!1 &4647587238691267671
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9041702603384551318}
+  - component: {fileID: 3872156030123267729}
+  m_Layer: 8
+  m_Name: Spirit Catcher Anchors
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9041702603384551318
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4647587238691267671}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: -1.342, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6158554592063652026}
+  - {fileID: 2197240005722649217}
+  m_Father: {fileID: 3339146953571516668}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3872156030123267729
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4647587238691267671}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48948dfe9d76b07488dacd46a7955fa1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Animation.Rigging::UnityEngine.Animations.Rigging.RigTransform
 --- !u!1 &4703492271522531155
 GameObject:
   m_ObjectHideFlags: 0
@@ -577,6 +747,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 9041702603384551318}
+  - {fileID: 8850172358682441182}
   - {fileID: 1363122612098809776}
   m_Father: {fileID: 59267155253951283}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -619,7 +791,7 @@ Camera:
   m_Depth: 0
   m_CullingMask:
     serializedVersion: 2
-    m_Bits: 183
+    m_Bits: 4294967295
   m_RenderingPath: -1
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0
@@ -739,6 +911,93 @@ MonoBehaviour:
     m_HintWeight: 1
     m_MaintainTargetPositionOffset: 0
     m_MaintainTargetRotationOffset: 0
+--- !u!1 &6245311427078286535
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4557491450289717309}
+  - component: {fileID: 6424430239272640757}
+  m_Layer: 0
+  m_Name: RightHandIK Spirit Catcher
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4557491450289717309
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6245311427078286535}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7437786556744118003}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6424430239272640757
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6245311427078286535}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aeda7bfbf984f2a4da5ab4b8967b115d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Animation.Rigging::UnityEngine.Animations.Rigging.TwoBoneIKConstraint
+  m_Weight: 0
+  m_Data:
+    m_Root: {fileID: 7774794010459507141}
+    m_Mid: {fileID: 5787731151782145616}
+    m_Tip: {fileID: 7200816587553477432}
+    m_Target: {fileID: 6158554592063652026}
+    m_Hint: {fileID: 0}
+    m_TargetPositionWeight: 1
+    m_TargetRotationWeight: 1
+    m_HintWeight: 1
+    m_MaintainTargetPositionOffset: 0
+    m_MaintainTargetRotationOffset: 0
+--- !u!1 &7163405990337982893
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6158554592063652026}
+  m_Layer: 8
+  m_Name: Spirit Catcher Anchor R
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6158554592063652026
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7163405990337982893}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.15118727, y: 0.7964704, z: 0.5615718, w: -0.16557339}
+  m_LocalPosition: {x: 0.383, y: 0.96, z: 0.392}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9041702603384551318}
+  m_LocalEulerAnglesHint: {x: -70.842, y: 196.634, z: 9.625}
 --- !u!1 &7904548526814822578
 GameObject:
   m_ObjectHideFlags: 0
@@ -772,6 +1031,8 @@ Transform:
   - {fileID: 956079544479746807}
   - {fileID: 8736263321421823763}
   - {fileID: 8362456901078825601}
+  - {fileID: 4557491450289717309}
+  - {fileID: 372132855418389636}
   m_Father: {fileID: 2014110649212805701}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2624277927467085297
@@ -799,7 +1060,7 @@ GameObject:
   - component: {fileID: 8736263321421823763}
   - component: {fileID: 1020456554558838707}
   m_Layer: 0
-  m_Name: LeftHandIK
+  m_Name: LeftHandIK Backpack
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -838,6 +1099,62 @@ MonoBehaviour:
     m_Mid: {fileID: 2063124065996634814}
     m_Tip: {fileID: 1351997791343008187}
     m_Target: {fileID: 8640199547377750453}
+    m_Hint: {fileID: 0}
+    m_TargetPositionWeight: 1
+    m_TargetRotationWeight: 1
+    m_HintWeight: 1
+    m_MaintainTargetPositionOffset: 0
+    m_MaintainTargetRotationOffset: 0
+--- !u!1 &8995610724798579716
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 372132855418389636}
+  - component: {fileID: 741392227739558244}
+  m_Layer: 0
+  m_Name: LeftHandIK Spirit Catcher
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &372132855418389636
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8995610724798579716}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7437786556744118003}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &741392227739558244
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8995610724798579716}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aeda7bfbf984f2a4da5ab4b8967b115d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Animation.Rigging::UnityEngine.Animations.Rigging.TwoBoneIKConstraint
+  m_Weight: 0
+  m_Data:
+    m_Root: {fileID: 8308971959031500056}
+    m_Mid: {fileID: 2063124065996634814}
+    m_Tip: {fileID: 1351997791343008187}
+    m_Target: {fileID: 2197240005722649217}
     m_Hint: {fileID: 0}
     m_TargetPositionWeight: 1
     m_TargetRotationWeight: 1
@@ -886,7 +1203,7 @@ GameObject:
   - component: {fileID: 956079544479746807}
   - component: {fileID: 4060101081188575614}
   m_Layer: 0
-  m_Name: RightHandIK
+  m_Name: RightHandIK Backpack
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1085,11 +1402,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 910000000000000034, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_Size
-      value: 0.3848127
+      value: 0.38481277
       objectReference: {fileID: 0}
     - target: {fileID: 910000000000000034, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_Value
-      value: 0.000032133175
+      value: 0.000032102256
       objectReference: {fileID: 0}
     - target: {fileID: 910000000000000051, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_AnchorMax.x
@@ -1173,15 +1490,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2958145386070235559, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.009999998
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2958145386070235559, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.010000003
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2958145386070235559, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.010000004
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2958145386070235559, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1279,6 +1596,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.x
       value: 0.00045346818
       objectReference: {fileID: 0}
+    - target: {fileID: 3960580562215976067, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0.00066064595
+      objectReference: {fileID: 0}
     - target: {fileID: 4021327304913860025, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -1317,6 +1638,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4563862710732743577, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4563862710732743577, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_AnchorMin.y
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5526893971921780554, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
@@ -1370,6 +1695,10 @@ PrefabInstance:
     - target: {fileID: 6764167126715160241, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7137788469599508370, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
+      propertyPath: m_Size
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7137788469599508370, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_Value
@@ -1647,6 +1976,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -29476793005517162, guid: 7fbc0c4218ad9104f9cac970065ec5bf, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4850989826846313616}
+    - targetCorrespondingSourceObject: {fileID: -29476793005517162, guid: 7fbc0c4218ad9104f9cac970065ec5bf, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5225592832910397049}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 7fbc0c4218ad9104f9cac970065ec5bf, type: 3}
       insertIndex: -1
@@ -1654,6 +1986,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 7fbc0c4218ad9104f9cac970065ec5bf, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5574345265344007144}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 7fbc0c4218ad9104f9cac970065ec5bf, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3657496560200649910}
   m_SourcePrefab: {fileID: 100100000, guid: 7fbc0c4218ad9104f9cac970065ec5bf, type: 3}
 --- !u!1 &1204816642070640895 stripped
 GameObject:
@@ -1673,7 +2008,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FirstPersonPlayerAnimatorHelper
   _controller: {fileID: 3637892459013578101}
-  _animator: {fileID: 5553961033964779583}
+  _animator: {fileID: 0}
   _floatDampTime: 0.12
   _moveThreshold: 0.1
   _walkForwardValue: {x: 0, y: 1}
@@ -1695,6 +2030,28 @@ MonoBehaviour:
   - m_Rig: {fileID: 2624277927467085297}
     m_Active: 1
   m_Effectors: []
+--- !u!95 &3657496560200649910
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1204816642070640895}
+  m_Enabled: 1
+  m_Avatar: {fileID: 9000000, guid: e8e235e7741fe894ab8293e9f9989fef, type: 3}
+  m_Controller: {fileID: 9100000, guid: c87a9192972e33d408d59a2cd747762c, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!4 &1351997791343008187 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1061289684560813077, guid: 7fbc0c4218ad9104f9cac970065ec5bf, type: 3}
@@ -1708,11 +2065,6 @@ Transform:
 --- !u!4 &2063124065996634814 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 60948006670548752, guid: 7fbc0c4218ad9104f9cac970065ec5bf, type: 3}
-  m_PrefabInstance: {fileID: 2051732178170299822}
-  m_PrefabAsset: {fileID: 0}
---- !u!95 &5553961033964779583 stripped
-Animator:
-  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 7fbc0c4218ad9104f9cac970065ec5bf, type: 3}
   m_PrefabInstance: {fileID: 2051732178170299822}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &5787731151782145616 stripped

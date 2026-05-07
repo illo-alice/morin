@@ -24,6 +24,8 @@ public class EnergyCollectionPanel : MonoBehaviour, IPropDeltaHandler
     private string _startButtonDefaultText;
 
     public event Action<Recipe.Key, int> CollectionStarted;
+    public event Action CollectionCompleted;
+    public event Action AllCollectionsCompleted;
 
     public bool CollectionStartedState => _collectionStarted;
     public Recipe.Key SelectedKey => new(
@@ -36,6 +38,7 @@ public class EnergyCollectionPanel : MonoBehaviour, IPropDeltaHandler
     public int RequiredIngredientCount => GetRequiredIngredientCount(_mobLevelFilter.Value);
     public int MaxCollections => _building != null && _building.Data != null ? Mathf.Max(0, _building.Data.energyCount) : int.MaxValue;
     public bool CanStartCollection => !_collectionStarted && _collectionsCompleted < MaxCollections;
+    public bool HasCompletedAllCollections => _collectionsCompleted >= MaxCollections;
 
     private void Awake()
     {
@@ -112,6 +115,10 @@ public class EnergyCollectionPanel : MonoBehaviour, IPropDeltaHandler
         _collectionsCompleted++;
         SetNextIngredient(null);
         RefreshView();
+        CollectionCompleted?.Invoke();
+
+        if (HasCompletedAllCollections)
+            AllCollectionsCompleted?.Invoke();
     }
 
     private void StartCollection()

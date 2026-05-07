@@ -69,6 +69,54 @@ public class EnergyRegistry : MonoBehaviour, IBootable
         return energyByRegionId.TryGetValue(regionId, out var energy) ? energy : default;
     }
 
+    public bool TryConsumeEnergy(int regionId, EnergyType energyType, float amount)
+    {
+        if (amount <= 0f)
+            return false;
+
+        if (!energyByRegionId.TryGetValue(regionId, out var energy))
+        {
+            Debug.LogWarning($"{nameof(EnergyRegistry)} has no energy entry for region {regionId}.", this);
+            return false;
+        }
+
+        if (energy.Get(energyType) + 0.0001f < amount)
+            return false;
+
+        energyByRegionId[regionId] = energy.Subtract(energyType, amount);
+        return true;
+    }
+
+    public bool TryConsumeEnergy(int regionId, EnergyVector cost)
+    {
+        if (cost.IsEmpty)
+            return true;
+
+        if (!energyByRegionId.TryGetValue(regionId, out var energy))
+            return false;
+
+        for (var i = 0; i < EnergyTypeEnum.Values.Length; i++)
+        {
+            var energyType = EnergyTypeEnum.Values[i];
+            var amount = cost.Get(energyType);
+
+            if (amount <= 0f)
+                continue;
+
+            if (energy.Get(energyType) + 0.0001f < amount)
+                return false;
+        }
+
+        for (var i = 0; i < EnergyTypeEnum.Values.Length; i++)
+        {
+            var energyType = EnergyTypeEnum.Values[i];
+            energy = energy.Subtract(energyType, cost.Get(energyType));
+        }
+
+        energyByRegionId[regionId] = energy;
+        return true;
+    }
+
     public float GetTransferCost(int sourceRegionId, int targetRegionId, EnergyType energyType)
     {
         if (sourceRegionId == targetRegionId)

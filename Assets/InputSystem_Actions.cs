@@ -217,8 +217,26 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
-                }
-            ],
+                },
+                  {
+                      ""name"": ""Shoot"",
+                      ""type"": ""Button"",
+                      ""id"": ""f57167df-9bf2-4934-bdb7-671ecc9c1958"",
+                      ""expectedControlType"": """",
+                      ""processors"": """",
+                      ""interactions"": """",
+                      ""initialStateCheck"": false
+                  },
+                  {
+                      ""name"": ""ToggleSpiritCatcherMode"",
+                      ""type"": ""Button"",
+                      ""id"": ""5f565a37-3e44-4394-9f31-942f395eb3e3"",
+                      ""expectedControlType"": ""Button"",
+                      ""processors"": """",
+                      ""interactions"": """",
+                      ""initialStateCheck"": false
+                  }
+              ],
             ""bindings"": [
                 {
                     ""name"": """",
@@ -670,9 +688,31 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
                     ""action"": ""Exit"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
-                }
-            ]
-        },
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b6b0a7ce-d31c-4c08-9b55-b957929670a0"",
+                    ""path"": ""<Mouse>/leftButton"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                      ""groups"": "";Keyboard&Mouse"",
+                      ""action"": ""Shoot"",
+                      ""isComposite"": false,
+                      ""isPartOfComposite"": false
+                  },
+                  {
+                      ""name"": """",
+                      ""id"": ""ca39652f-bc82-473c-b4f1-8a07968a4d9a"",
+                      ""path"": ""<Keyboard>/r"",
+                      ""interactions"": """",
+                      ""processors"": """",
+                      ""groups"": "";Keyboard&Mouse"",
+                      ""action"": ""ToggleSpiritCatcherMode"",
+                      ""isComposite"": false,
+                      ""isPartOfComposite"": false
+                  }
+              ]
+          },
         {
             ""name"": ""UI"",
             ""id"": ""272f6d14-89ba-496f-b7ff-215263d3219f"",
@@ -1329,6 +1369,8 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         m_Player_ToggleInventory = m_Player.FindAction("ToggleInventory", throwIfNotFound: true);
         m_Player_ToggleStealth = m_Player.FindAction("ToggleStealth", throwIfNotFound: true);
         m_Player_Exit = m_Player.FindAction("Exit", throwIfNotFound: true);
+        m_Player_Shoot = m_Player.FindAction("Shoot", throwIfNotFound: true);
+        m_Player_ToggleSpiritCatcherMode = m_Player.FindAction("ToggleSpiritCatcherMode", throwIfNotFound: true);
         // UI
         m_UI = asset.FindActionMap("UI", throwIfNotFound: true);
         m_UI_Navigate = m_UI.FindAction("Navigate", throwIfNotFound: true);
@@ -1439,6 +1481,8 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_ToggleInventory;
     private readonly InputAction m_Player_ToggleStealth;
     private readonly InputAction m_Player_Exit;
+    private readonly InputAction m_Player_Shoot;
+    private readonly InputAction m_Player_ToggleSpiritCatcherMode;
     /// <summary>
     /// Provides access to input actions defined in input action map "Player".
     /// </summary>
@@ -1507,6 +1551,14 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         /// </summary>
         public InputAction @Exit => m_Wrapper.m_Player_Exit;
         /// <summary>
+        /// Provides access to the underlying input action "Player/Shoot".
+        /// </summary>
+        public InputAction @Shoot => m_Wrapper.m_Player_Shoot;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/ToggleSpiritCatcherMode".
+        /// </summary>
+        public InputAction @ToggleSpiritCatcherMode => m_Wrapper.m_Player_ToggleSpiritCatcherMode;
+        /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
         public InputActionMap Get() { return m_Wrapper.m_Player; }
@@ -1574,6 +1626,12 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
             @Exit.started += instance.OnExit;
             @Exit.performed += instance.OnExit;
             @Exit.canceled += instance.OnExit;
+            @Shoot.started += instance.OnShoot;
+            @Shoot.performed += instance.OnShoot;
+            @Shoot.canceled += instance.OnShoot;
+            @ToggleSpiritCatcherMode.started += instance.OnToggleSpiritCatcherMode;
+            @ToggleSpiritCatcherMode.performed += instance.OnToggleSpiritCatcherMode;
+            @ToggleSpiritCatcherMode.canceled += instance.OnToggleSpiritCatcherMode;
         }
 
         /// <summary>
@@ -1627,6 +1685,12 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
             @Exit.started -= instance.OnExit;
             @Exit.performed -= instance.OnExit;
             @Exit.canceled -= instance.OnExit;
+            @Shoot.started -= instance.OnShoot;
+            @Shoot.performed -= instance.OnShoot;
+            @Shoot.canceled -= instance.OnShoot;
+            @ToggleSpiritCatcherMode.started -= instance.OnToggleSpiritCatcherMode;
+            @ToggleSpiritCatcherMode.performed -= instance.OnToggleSpiritCatcherMode;
+            @ToggleSpiritCatcherMode.canceled -= instance.OnToggleSpiritCatcherMode;
         }
 
         /// <summary>
@@ -2058,6 +2122,20 @@ public partial class @InputSystem_Actions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnExit(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Shoot" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnShoot(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "ToggleSpiritCatcherMode" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnToggleSpiritCatcherMode(InputAction.CallbackContext context);
     }
     /// <summary>
     /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "UI" which allows adding and removing callbacks.

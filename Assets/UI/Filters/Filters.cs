@@ -20,6 +20,11 @@ using UnityEngine.UI;
     }
 
     [Serializable]
+    public class EnergyFilter : EnumFilter<EnergyType>
+    {
+    }
+
+    [Serializable]
     public class MobLevelFilter : EnumFilter<MobLevel>
     {
     }

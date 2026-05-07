@@ -40,9 +40,23 @@ public class GoalUI : MonoBehaviour
 
     private void UpdateGoal(IGoal goal)
     {
-        bar.value = goal.Progress.Value;
+        if (bar != null)
+        {
+            bar.minValue = 0f;
+            bar.maxValue = 1f;
+            bar.value = GetNormalizedProgress(goal.Progress);
+        }
+
         goalText.text = goal.DisplayName;
         barText.text = goal.BarText;
+    }
+
+    private static float GetNormalizedProgress(GoalProgress progress)
+    {
+        if (progress == null || progress.FinishedValue <= 0f)
+            return 0f;
+
+        return Mathf.Clamp01(progress.Value / progress.FinishedValue);
     }
 
     public void SubscribeOnProgress(GoalProgress progress)

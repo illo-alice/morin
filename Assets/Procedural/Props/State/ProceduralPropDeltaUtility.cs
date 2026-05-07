@@ -15,6 +15,10 @@ public static class ProceduralPropDeltaUtility
 
         instanceId.Initialize(chunkIndex, stableId);
 
+        var structureInfos = propInstance.GetComponentsInChildren<EnergyStructureInfo>(true);
+        for (var i = 0; i < structureInfos.Length; i++)
+            structureInfos[i].Refresh();
+
         var deltaIds = propInstance.GetComponentsInChildren<PropDeltaId>(true);
 
         for (var i = 0; i < deltaIds.Length; i++)

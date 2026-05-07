@@ -4814,7 +4814,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0.14600001}
-  m_AnchoredPosition: {x: 0, y: -0.00012207031}
+  m_AnchoredPosition: {x: 0, y: -0.00024414062}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1001 &1055521410
@@ -6681,6 +6681,10 @@ MonoBehaviour:
   - {fileID: 1508438844}
   - {fileID: 1677743292}
   - {fileID: 1234295442}
+  startingItems:
+  - slotIndex: 0
+    itemData: {fileID: 11400000, guid: db2b45c63acc7b4448a9f41b67e5e3f4, type: 2}
+    count: 1
   scrollThreshold: 1
   startingSlotIndex: 0
   endSlotIndex: 2
@@ -7714,6 +7718,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealthSlider
   _slider: {fileID: 2023166597}
   _playerHealth: {fileID: 0}
+  _smoothDuration: 0.35
 --- !u!1001 &2050663661
 PrefabInstance:
   m_ObjectHideFlags: 0

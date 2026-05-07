@@ -27,8 +27,10 @@ public class EnergyTube : MonoBehaviour, IInteractable, IPropDeltaHandler
 
     private List<IngredientData> _loadedItems = new();
     private bool _isAnimatingLoad;
+    private bool _houseEnergyCompleted;
 
     public readonly UnityEvent<bool> OnIngredientLoaded = new();
+    public readonly UnityEvent OnHouseEnergyCompleted = new();
 
     private void Awake()
     {
@@ -387,6 +389,12 @@ public class EnergyTube : MonoBehaviour, IInteractable, IPropDeltaHandler
     private void CompleteCollection()
     {
         _collectionPanel.CompleteCollection();
+
+        if (!_houseEnergyCompleted && _collectionPanel.HasCompletedAllCollections)
+        {
+            _houseEnergyCompleted = true;
+            OnHouseEnergyCompleted.Invoke();
+        }
     }
 
     private void UpdateNextIngredientHint()
@@ -436,7 +444,8 @@ public class EnergyTube : MonoBehaviour, IInteractable, IPropDeltaHandler
     {
         var delta = new Delta
         {
-            loadedItemIds = new List<int>()
+            loadedItemIds = new List<int>(),
+            houseEnergyCompleted = _houseEnergyCompleted
         };
 
         foreach (var ingredient in _loadedItems)
@@ -456,6 +465,7 @@ public class EnergyTube : MonoBehaviour, IInteractable, IPropDeltaHandler
 
         var delta = JsonUtility.FromJson<Delta>(deltaJson);
 
+        _houseEnergyCompleted = delta.houseEnergyCompleted;
         _loadedItems.Clear();
 
         if (delta.loadedItemIds != null)
@@ -486,6 +496,7 @@ public class EnergyTube : MonoBehaviour, IInteractable, IPropDeltaHandler
     public class Delta
     {
         public List<int> loadedItemIds;
+        public bool houseEnergyCompleted;
     }
 }
 

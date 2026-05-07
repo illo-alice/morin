@@ -24,6 +24,8 @@ public class GoalManager : MonoBehaviour, IProgressBootable
 
     private void OnDestroy()
     {
+        UnsubscribeGoalEvents();
+
         if (Instance == this)
             Instance = null;
     }
@@ -31,12 +33,14 @@ public class GoalManager : MonoBehaviour, IProgressBootable
     public void Boot()
     {
         Instance = this;
+        SubscribeGoalEvents();
         GenerateGoals(_preGenerator != null ? _preGenerator.currentData : null);
     }
 
     public IEnumerator BootRoutine(Action<BootProgress> onProgress)
     {
         Instance = this;
+        SubscribeGoalEvents();
         
         onProgress?.Invoke(new BootProgress(0f, "Preparing goal generation"));
         yield return null;
@@ -165,5 +169,74 @@ public class GoalManager : MonoBehaviour, IProgressBootable
         }
 
         sameTypeGoals.Add(goal);
+    }
+
+    private void SubscribeGoalEvents()
+    {
+        StructureGoalEventBus.SpiritBurned -= OnSpiritBurned;
+        StructureGoalEventBus.SpiritHeld -= OnSpiritHeld;
+        StructureGoalEventBus.EnergyConsumed -= OnEnergyConsumed;
+
+        StructureGoalEventBus.SpiritBurned += OnSpiritBurned;
+        StructureGoalEventBus.SpiritHeld += OnSpiritHeld;
+        StructureGoalEventBus.EnergyConsumed += OnEnergyConsumed;
+    }
+
+    private void UnsubscribeGoalEvents()
+    {
+        StructureGoalEventBus.SpiritBurned -= OnSpiritBurned;
+        StructureGoalEventBus.SpiritHeld -= OnSpiritHeld;
+        StructureGoalEventBus.EnergyConsumed -= OnEnergyConsumed;
+    }
+
+    private void OnSpiritBurned(SpiritStructureGoalEvent eventData)
+    {
+        for (var i = 0; i < _goals.Count; i++)
+        {
+            if (_goals[i] is not BurnSpiritGoal goal)
+                continue;
+
+            if (goal.SpiritType.HasValue && goal.SpiritType.Value != eventData.SpiritType)
+                continue;
+
+            if (goal.FurnaceId.HasValue && goal.FurnaceId.Value != eventData.StructureId)
+                continue;
+
+            goal.Progress.Value += 1f;
+        }
+    }
+
+    private void OnSpiritHeld(SpiritHeldStructureGoalEvent eventData)
+    {
+        for (var i = 0; i < _goals.Count; i++)
+        {
+            if (_goals[i] is not HoldSpiritGoal goal)
+                continue;
+
+            if (goal.SpiritType.HasValue && goal.SpiritType.Value != eventData.SpiritType)
+                continue;
+
+            if (goal.CageId.HasValue && goal.CageId.Value != eventData.StructureId)
+                continue;
+
+            goal.AddProgress(1, eventData.HoldSeconds);
+        }
+    }
+
+    private void OnEnergyConsumed(EnergyConsumedStructureGoalEvent eventData)
+    {
+        for (var i = 0; i < _goals.Count; i++)
+        {
+            if (_goals[i] is not DeliverEnergyGoal goal)
+                continue;
+
+            if (goal.EnergyType.HasValue && goal.EnergyType.Value != eventData.EnergyType)
+                continue;
+
+            if (goal.FunnelId.HasValue && goal.FunnelId.Value != eventData.StructureId)
+                continue;
+
+            goal.Progress.Value += eventData.Amount;
+        }
     }
 }
