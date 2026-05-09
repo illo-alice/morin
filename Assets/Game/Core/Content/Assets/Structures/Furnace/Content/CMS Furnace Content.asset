@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0a27622ca721c540b200d98581376e8, type: 3}
+  m_Name: CMS Furnace Content
+  m_EditorClassIdentifier: Assembly-CSharp::CMSContentDefinition
+  _id: furnace
+  _features:
+  - {fileID: 11400000, guid: ed0ee1a5da8849aa89cc332571896816, type: 2}
+  - {fileID: 11400000, guid: b7bffa61e9be73a4bbb1790cae50c22c, type: 2}
+  - {fileID: 11400000, guid: b51973b85ea32d64cb02ccc6a9b2360a, type: 2}
+  - {fileID: 11400000, guid: 2c7d79cbfdeb7504fb83118154121d4c, type: 2}
+  - {fileID: 11400000, guid: ccb1bf6e587f4a7bae5cd9acb6426ed2, type: 2}

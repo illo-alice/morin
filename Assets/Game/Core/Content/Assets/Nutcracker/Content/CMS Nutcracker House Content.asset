@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0a27622ca721c540b200d98581376e8, type: 3}
+  m_Name: CMS Nutcracker House Content
+  m_EditorClassIdentifier: Assembly-CSharp::CMSContentDefinition
+  _id: nutcracker_house
+  _features:
+  - {fileID: 11400000, guid: 9ed2d817339ebba4e96cfed4c67914b8, type: 2}
+  - {fileID: 11400000, guid: 523d264bd01be1d499d134cf29011fee, type: 2}
+  - {fileID: 11400000, guid: 466e24b15a818244abec406d0e785473, type: 2}
+  - {fileID: 11400000, guid: d55e19e34e7f71d4a89a475e6e0bab4b, type: 2}
+  - {fileID: 11400000, guid: 9f5dfe54a6124084f9ca42543af9ecd7, type: 2}

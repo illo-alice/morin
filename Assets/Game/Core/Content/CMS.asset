@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70321a40b30c3744a8b149aa2fa76bb4, type: 3}
+  m_Name: CMS
+  m_EditorClassIdentifier: Assembly-CSharp::CMS
+  _authoredContent:
+  - {fileID: 11400000, guid: fd49a205354a25e46be14d320e696694, type: 2}
+  - {fileID: 11400000, guid: 520fdd88ea2c2e144a059a17d11c86a7, type: 2}
+  - {fileID: 11400000, guid: 4d1f0cfe13524d569f31c3e5f7fafd9a, type: 2}
+  - {fileID: 11400000, guid: 047a9203e2a14109b25be92b977a39c5, type: 2}
+  - {fileID: 11400000, guid: 00586ad4a84747e0991aced1dd2e32f4, type: 2}
+  - {fileID: 11400000, guid: db2b45c63acc7b4448a9f41b67e5e3f4, type: 2}
