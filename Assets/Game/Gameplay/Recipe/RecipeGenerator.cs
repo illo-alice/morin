@@ -33,7 +33,10 @@ public class RecipeGenerator : MonoBehaviour, IBuildingBootable
     
     public Recipe Get(Recipe.Key key)
     {
-        var recipe = _recipes.TryGetValue(key, out var existingRecipe) ? existingRecipe : GenerateRecipe(key);
+        var expectedSize = GetRecipeSize(key.mobLevel);
+        var recipe = _recipes.TryGetValue(key, out var existingRecipe) && IsRecipeComplete(existingRecipe, expectedSize)
+            ? existingRecipe
+            : GenerateRecipe(key, expectedSize);
 
         if (key.Equals(_currentKey))
             UpdateCurrentRecipeIngredients(recipe);
@@ -41,16 +44,14 @@ public class RecipeGenerator : MonoBehaviour, IBuildingBootable
         return recipe;
     }
 
-    private Recipe GenerateRecipe(Recipe.Key key)
+    public bool HasCompleteRecipe(Recipe.Key key)
     {
-        var size = key.mobLevel switch
-        {
-            MobLevel.Weak => _weakSize,
-            MobLevel.Normal => _normalSize,
-            MobLevel.Strong => _strongSize,
-            _ => throw new ArgumentOutOfRangeException()
-        };
+        var expectedSize = GetRecipeSize(key.mobLevel);
+        return _recipes.TryGetValue(key, out var recipe) && IsRecipeComplete(recipe, expectedSize);
+    }
 
+    private Recipe GenerateRecipe(Recipe.Key key, int size)
+    {
         var recipeHash = CreateRecipeSeed(key);
         var recipe = new Recipe();
         
@@ -61,10 +62,27 @@ public class RecipeGenerator : MonoBehaviour, IBuildingBootable
             if (definition != null)
                 recipe.items.Add(definition);
         }
-        
-        _recipes.Add(key, recipe);
+
+        if (IsRecipeComplete(recipe, size))
+            _recipes[key] = recipe;
         
         return recipe;
+    }
+
+    private int GetRecipeSize(MobLevel mobLevel)
+    {
+        return mobLevel switch
+        {
+            MobLevel.Weak => _weakSize,
+            MobLevel.Normal => _normalSize,
+            MobLevel.Strong => _strongSize,
+            _ => throw new ArgumentOutOfRangeException()
+        };
+    }
+
+    private static bool IsRecipeComplete(Recipe recipe, int expectedSize)
+    {
+        return recipe?.items != null && recipe.items.Count >= expectedSize;
     }
 
     private CMSContent GetDefinition(BiomeType biomeType, int recipeHash, int i)

@@ -20,6 +20,71 @@ public static class PersistentWorldObjectUtility
         _nextWorldObjectId = 1;
     }
 
+    public static PersistentWorldObjectStoreSaveData CaptureSaveData()
+    {
+        SaveLiveObjects();
+
+        var data = new PersistentWorldObjectStoreSaveData
+        {
+            nextWorldObjectId = _nextWorldObjectId,
+            records = new List<PersistentWorldObjectSaveRecord>(RecordsById.Count)
+        };
+
+        foreach (var pair in RecordsById)
+        {
+            var record = pair.Value;
+            var prefabId = PersistentWorldObjectPrefabRegistry.GetId(record.sourcePrefab);
+
+            if (string.IsNullOrEmpty(prefabId))
+                continue;
+
+            data.records.Add(new PersistentWorldObjectSaveRecord
+            {
+                worldObjectId = record.worldObjectId,
+                sourcePrefabId = prefabId,
+                position = record.position,
+                rotation = record.rotation,
+                localScale = record.localScale,
+                chunkIndex = record.chunkIndex,
+                handlerStates = CreateHandlerStateEntries(record.handlerStateByTypeId)
+            });
+        }
+
+        return data;
+    }
+
+    public static void RestoreSaveData(PersistentWorldObjectStoreSaveData data)
+    {
+        RecordsById.Clear();
+        RecordIdsByChunk.Clear();
+        LiveObjectsById.Clear();
+        _nextWorldObjectId = Mathf.Max(1, data?.nextWorldObjectId ?? 1);
+
+        if (data?.records == null)
+            return;
+
+        for (var i = 0; i < data.records.Count; i++)
+        {
+            var savedRecord = data.records[i];
+
+            if (!PersistentWorldObjectPrefabRegistry.TryGetPrefab(savedRecord.sourcePrefabId, out var sourcePrefab))
+            {
+                Debug.LogWarning($"Missing persistent world prefab id '{savedRecord.sourcePrefabId}'. Add it to {nameof(PersistentWorldObjectPrefabRegistry)}.");
+                continue;
+            }
+
+            UpsertRecord(new PersistentWorldObjectRecord(
+                savedRecord.worldObjectId,
+                sourcePrefab,
+                savedRecord.position,
+                savedRecord.rotation,
+                savedRecord.localScale,
+                savedRecord.chunkIndex,
+                CreateHandlerStateDictionary(savedRecord.handlerStates)
+            ));
+        }
+    }
+
     public static PersistentWorldObject Spawn(
         GameObject sourcePrefab,
         Vector3 position,
@@ -42,6 +107,8 @@ public static class PersistentWorldObjectUtility
 
         if (persistent == null)
             persistent = instance.AddComponent<PersistentWorldObject>();
+
+        PersistentWorldObjectPrefabRegistry.RegisterPrefab(sourcePrefab);
 
         var worldObjectId = preferredId > 0 ? preferredId : AllocateWorldObjectId();
         persistent.Initialize(worldObjectId, sourcePrefab);
@@ -139,6 +206,14 @@ public static class PersistentWorldObjectUtility
 
         if (LiveObjectsById.TryGetValue(persistent.WorldObjectId, out var current) && current == persistent)
             LiveObjectsById.Remove(persistent.WorldObjectId);
+    }
+
+    private static void SaveLiveObjects()
+    {
+        var liveObjects = new List<PersistentWorldObject>(LiveObjectsById.Values);
+
+        for (var i = 0; i < liveObjects.Count; i++)
+            Save(liveObjects[i]);
     }
 
     private static void SaveAndDespawnChunkObjects(Vector2Int sourceChunkIndex, Transform root)
@@ -326,6 +401,43 @@ public static class PersistentWorldObjectUtility
         return hash & int.MaxValue;
     }
 
+    private static List<PersistentWorldObjectHandlerState> CreateHandlerStateEntries(Dictionary<int, string> states)
+    {
+        var result = new List<PersistentWorldObjectHandlerState>();
+
+        if (states == null)
+            return result;
+
+        foreach (var pair in states)
+        {
+            result.Add(new PersistentWorldObjectHandlerState
+            {
+                handlerTypeId = pair.Key,
+                json = pair.Value
+            });
+        }
+
+        return result;
+    }
+
+    private static Dictionary<int, string> CreateHandlerStateDictionary(List<PersistentWorldObjectHandlerState> states)
+    {
+        var result = new Dictionary<int, string>();
+
+        if (states == null)
+            return result;
+
+        for (var i = 0; i < states.Count; i++)
+        {
+            var state = states[i];
+
+            if (!string.IsNullOrEmpty(state.json))
+                result[state.handlerTypeId] = state.json;
+        }
+
+        return result;
+    }
+
     private sealed class PersistentWorldObjectRecord
     {
         public readonly int worldObjectId;
@@ -354,4 +466,30 @@ public static class PersistentWorldObjectUtility
             this.handlerStateByTypeId = handlerStateByTypeId ?? new Dictionary<int, string>();
         }
     }
+}
+
+[Serializable]
+public sealed class PersistentWorldObjectStoreSaveData
+{
+    public int nextWorldObjectId;
+    public List<PersistentWorldObjectSaveRecord> records = new();
+}
+
+[Serializable]
+public sealed class PersistentWorldObjectSaveRecord
+{
+    public int worldObjectId;
+    public string sourcePrefabId;
+    public Vector3 position;
+    public Quaternion rotation;
+    public Vector3 localScale;
+    public Vector2Int chunkIndex;
+    public List<PersistentWorldObjectHandlerState> handlerStates = new();
+}
+
+[Serializable]
+public sealed class PersistentWorldObjectHandlerState
+{
+    public int handlerTypeId;
+    public string json;
 }

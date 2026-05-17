@@ -5,7 +5,6 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "CMS", menuName = "Game Content/CMS")]
 public class CMS : ScriptableObject
 {
-    private static CMS _runtimeCMS;
     private static CMS _active;
 
     [SerializeField] private List<CMSContentDefinition> _authoredContent = new();
@@ -14,14 +13,14 @@ public class CMS : ScriptableObject
     private readonly Dictionary<string, CMSContent> _contentById = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<Type, List<CMSContent>> _contentByFeatureType = new();
 
-    public static CMS Active => _active ??= GetRuntimeCMS();
+    public static CMS Active => _active;
     public IReadOnlyList<CMSContentDefinition> AuthoredContent => _authoredContent;
     public IReadOnlyList<CMSContent> RuntimeContent => _runtimeContent;
 
     public static void Initialize(CMS cms)
     {
-        _active = cms != null ? cms : GetRuntimeCMS();
-        Active.Rebuild();
+        _active = cms;
+        _active?.Rebuild();
     }
 
     public static CMSContentQuery TryGet(string id)
@@ -196,16 +195,6 @@ public class CMS : ScriptableObject
 
         if (!list.Contains(content))
             list.Add(content);
-    }
-
-    private static CMS GetRuntimeCMS()
-    {
-        if (_runtimeCMS != null)
-            return _runtimeCMS;
-
-        _runtimeCMS = CreateInstance<CMS>();
-        _runtimeCMS.name = "Runtime CMS";
-        return _runtimeCMS;
     }
 
     private void OnValidate()

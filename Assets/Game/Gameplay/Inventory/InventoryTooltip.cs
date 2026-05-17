@@ -4,8 +4,6 @@ using UnityEngine.UI;
 
 public sealed class InventoryTooltip : MonoBehaviour
 {
-    private static InventoryTooltip _instance;
-
     [SerializeField] private Vector2 _cursorOffset = new(18f, -18f);
     [SerializeField] private RectTransform _panel;
     [SerializeField] private TextMeshProUGUI _nameText;
@@ -20,7 +18,7 @@ public sealed class InventoryTooltip : MonoBehaviour
 
     private void Awake()
     {
-        _instance = this;
+        G.Register(this);
 
         if (_panel == null)
             _panel = transform as RectTransform;
@@ -38,11 +36,10 @@ public sealed class InventoryTooltip : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (_instance == this)
-            _instance = null;
+        G.Unregister(this);
     }
 
-    public static InventoryTooltip Instance => _instance;
+    public static InventoryTooltip Instance => G.TryGet<InventoryTooltip>(out var instance) ? instance : null;
 
     private void OnEnable()
     {

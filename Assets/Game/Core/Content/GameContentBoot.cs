@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.Serialization;
 
-public class GameContentBoot : MonoBehaviour, IBootable
+public class GameContentBoot : MonoBehaviour, IVoidBootable
 {
     [SerializeField] private int _bootSequenceNumber = -100;
     [FormerlySerializedAs("_database")]

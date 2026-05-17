@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
-public class PreGeneratorBoot : MonoBehaviour, IProgressBootable
+public class PreGeneratorBoot : MonoBehaviour, IRoutineBootable
 {
     [SerializeField] private int _bootSequenceNumber = 1;
 
@@ -21,12 +21,7 @@ public class PreGeneratorBoot : MonoBehaviour, IProgressBootable
         new PreStructuresModule(),
     };
     
-    public void Boot()
-    {
-        StartCoroutine(BootRoutine(null));
-    }
-
-    public IEnumerator BootRoutine(System.Action<BootProgress> onProgress)
+    public IEnumerator Boot(System.Action<BootProgress> onProgress)
     {
         currentData = null;
         var data = new PreGeneratorData();

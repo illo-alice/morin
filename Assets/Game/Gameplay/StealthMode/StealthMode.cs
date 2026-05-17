@@ -36,11 +36,16 @@ public class StealthMode : MonoBehaviour
     
     // save
 
-    public static StealthMode instance;
+    public static StealthMode instance => G.TryGet<StealthMode>(out var instance) ? instance : null;
     
     private void Awake()
     {
-        instance = this;
+        G.Register(this);
+    }
+
+    private void OnDestroy()
+    {
+        G.Unregister(this);
     }
 
     private void OnEnable()

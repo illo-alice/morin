@@ -4,9 +4,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
-public class MinimapManager : MonoBehaviour, IProgressBootable
+public class MinimapManager : MonoBehaviour, IRoutineBootable
 {
-    public static MinimapManager Instance { get; private set; }
+    public static MinimapManager Instance => G.TryGet<MinimapManager>(out var instance) ? instance : null;
 
     [SerializeField] private int _bootSequenceNumber = 4;
     [SerializeField] private PreGeneratorBoot _preGenerator;
@@ -41,13 +41,7 @@ public class MinimapManager : MonoBehaviour, IProgressBootable
     private readonly List<MinimapObjectInfo> _objects = new();
     private readonly Dictionary<int, MinimapObjectInfo> _objectsById = new();
 
-    public void Boot()
-    {
-        if (TryRegisterInstance())
-            Generate();
-    }
-
-    public IEnumerator BootRoutine(Action<BootProgress> onProgress)
+    public IEnumerator Boot(Action<BootProgress> onProgress)
     {
         if (!TryRegisterInstance())
             yield break;
@@ -264,8 +258,7 @@ public class MinimapManager : MonoBehaviour, IProgressBootable
 
     private void OnDestroy()
     {
-        if (Instance == this)
-            Instance = null;
+        G.Unregister(this);
 
         ClearRegionHighlightTextureCache();
         DestroyGeneratedTextures();
@@ -273,14 +266,14 @@ public class MinimapManager : MonoBehaviour, IProgressBootable
 
     private bool TryRegisterInstance()
     {
-        if (Instance != null && Instance != this)
+        if (G.TryGet<MinimapManager>(out var instance) && instance != this)
         {
-            Debug.LogWarning($"Multiple {nameof(MinimapManager)} instances found. Using {Instance.name}, disabling {name}.");
+            Debug.LogWarning($"Multiple {nameof(MinimapManager)} instances found. Using {instance.name}, disabling {name}.");
             enabled = false;
             return false;
         }
 
-        Instance = this;
+        G.Register(this);
         return true;
     }
 

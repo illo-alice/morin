@@ -18,6 +18,7 @@ public class Building : MonoBehaviour
 
     public BuildingData Data => _data;
     public ProceduralPropInstanceId ProceduralPropInstanceId => _proceduralPropInstanceId;
+    public bool IsBooted => _booted;
 
     public void Initialize(ChunkData chunkData)
     {

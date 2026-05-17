@@ -3,8 +3,9 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class EnergyCollectionPanel : MonoBehaviour, IPropDeltaHandler
+public class EnergyCollectionPanel : MonoBehaviour, IPropDeltaHandler, IBuildingBootable
 {
+    [SerializeField] private int _sequenceNumber = 100;
     [SerializeField] private Building _building;
     [SerializeField] private BiomeFilter _biomeFilter;
     [SerializeField] private MobFilter _mobFilter;
@@ -39,6 +40,15 @@ public class EnergyCollectionPanel : MonoBehaviour, IPropDeltaHandler
     public int MaxCollections => _building != null && _building.Data != null ? Mathf.Max(0, _building.Data.energyCount) : int.MaxValue;
     public bool CanStartCollection => !_collectionStarted && _collectionsCompleted < MaxCollections;
     public bool HasCompletedAllCollections => _collectionsCompleted >= MaxCollections;
+    public int SequenceNumber => _sequenceNumber;
+
+    public void Boot(Building building)
+    {
+        if (building != null)
+            _building = building;
+
+        RefreshView();
+    }
 
     private void Awake()
     {
@@ -181,7 +191,19 @@ public class EnergyCollectionPanel : MonoBehaviour, IPropDeltaHandler
 
     public bool TryCaptureDelta(out string deltaJson)
     {
-        deltaJson = JsonUtility.ToJson(new Delta
+        deltaJson = JsonUtility.ToJson(CaptureDeltaData());
+        return true;
+    }
+
+    public void ApplyDelta(string deltaJson)
+    {
+        var delta = JsonUtility.FromJson<Delta>(deltaJson);
+        ApplyDeltaData(delta);
+    }
+
+    public Delta CaptureDeltaData()
+    {
+        return new Delta
         {
             collectionStarted = _collectionStarted,
             collectionsCompleted = _collectionsCompleted,
@@ -189,15 +211,11 @@ public class EnergyCollectionPanel : MonoBehaviour, IPropDeltaHandler
             spirit = _spiritFilter.Value,
             mob = _mobFilter.Value,
             mobLevel = _mobLevelFilter.Value
-        });
-
-        return true;
+        };
     }
 
-    public void ApplyDelta(string deltaJson)
+    public void ApplyDeltaData(Delta delta)
     {
-        var delta = JsonUtility.FromJson<Delta>(deltaJson);
-
         _collectionStarted = delta.collectionStarted;
         _collectionsCompleted = delta.collectionsCompleted;
         _biomeFilter.Value = delta.biome;

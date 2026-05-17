@@ -5,8 +5,6 @@ using UnityEngine.UI;
 
 public sealed class PlayerCrosshairView : MonoBehaviour
 {
-    private static PlayerCrosshairView _instance;
-
     [SerializeField] private Image _crosshairImage;
     [SerializeField] private Sprite _defaultSprite;
     [SerializeField] private string _defaultId = "default";
@@ -20,27 +18,31 @@ public sealed class PlayerCrosshairView : MonoBehaviour
     {
         get
         {
-            if (_instance != null)
-                return _instance;
+            if (G.TryGet<PlayerCrosshairView>(out var instance))
+                return instance;
 
-            _instance = FindFirstObjectByType<PlayerCrosshairView>();
-            return _instance;
+            instance = FindFirstObjectByType<PlayerCrosshairView>();
+
+            if (instance != null)
+                G.Register(instance);
+
+            return instance;
         }
     }
 
-    public static PlayerCrosshairView Current => _instance;
-    public static bool HasInstance => _instance != null;
+    public static PlayerCrosshairView Current => G.TryGet<PlayerCrosshairView>(out var instance) ? instance : null;
+    public static bool HasInstance => G.TryGet<PlayerCrosshairView>(out _);
     public string CurrentId => _currentId;
 
     private void Awake()
     {
-        if (_instance != null && _instance != this)
+        if (G.TryGet<PlayerCrosshairView>(out var instance) && instance != this)
         {
             Destroy(this);
             return;
         }
 
-        _instance = this;
+        G.Register(this);
 
         ResolveActivityManager();
         RebuildDictionary();
@@ -72,8 +74,7 @@ public sealed class PlayerCrosshairView : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (_instance == this)
-            _instance = null;
+        G.Unregister(this);
     }
 
     private void OnValidate()

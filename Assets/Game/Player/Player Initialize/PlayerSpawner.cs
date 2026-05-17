@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 
-public class PlayerSpawner : MonoBehaviour, IProgressBootable
+public class PlayerSpawner : MonoBehaviour, IRoutineBootable
 {
     public static event Action<GameObject> PlayerSpawned;
 
@@ -16,23 +16,32 @@ public class PlayerSpawner : MonoBehaviour, IProgressBootable
 
     private GameObject Spawn()
     {
-        var spawnPoint = new Vector3(WorldParameters.CentralPoint.x, 
-            ChunkUtil.GetTerrainHeightByWorldPoint(WorldParameters.CentralPoint), WorldParameters.CentralPoint.y);
-        
-        spawnPoint += _spawnOffset;
+        var spawnRotation = Quaternion.identity;
+        Vector3 spawnPoint;
 
-        CurrentPlayer = Instantiate(_prefab, spawnPoint, Quaternion.identity);
+        if (PlayerTransformSaveAdapter.TryGetSavedTransform(out var savedPosition, out var savedRotation))
+        {
+            spawnPoint = savedPosition;
+            spawnRotation = savedRotation;
+        }
+        else
+        {
+            spawnPoint = new Vector3(
+                WorldParameters.CentralPoint.x,
+                ChunkUtil.GetTerrainHeightByWorldPoint(WorldParameters.CentralPoint),
+                WorldParameters.CentralPoint.y
+            );
+
+            spawnPoint += _spawnOffset;
+        }
+
+        CurrentPlayer = Instantiate(_prefab, spawnPoint, spawnRotation);
         PlayerSpawned?.Invoke(CurrentPlayer);
 
         return CurrentPlayer;
     }
     
-    public void Boot()
-    {
-        StartCoroutine(BootRoutine(null));
-    }
-
-    public IEnumerator BootRoutine(Action<BootProgress> onProgress)
+    public IEnumerator Boot(Action<BootProgress> onProgress)
     {
         onProgress?.Invoke(new BootProgress(0f, "Spawning player"));
         yield return null;

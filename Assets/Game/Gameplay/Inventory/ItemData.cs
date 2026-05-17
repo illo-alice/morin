@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public interface IItemData : ICMSFeature
+public interface IItemStackFeature : ICMSFeature
 {
     int MaxCountInSlot { get; }
 

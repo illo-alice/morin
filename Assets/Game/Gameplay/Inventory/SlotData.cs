@@ -2,18 +2,13 @@ using System;
 
 public class SlotData
 {
-    public SlotData()
-    {
-        State = new ItemState();
-    }
-
-    public IItemState State { get; }
+    public IItemState State { get; } = new ItemState();
     public bool IsSelected { get; private set; }
     public bool IsEmpty => State.ItemContent == null || State.Count <= 0;
 
     public bool CanStackWith(CMSContent itemContent)
     {
-        if (IsEmpty || itemContent == null || !State.ItemContent.TryGet<IItemData>(out var currentItemData))
+        if (IsEmpty || itemContent == null || !State.ItemContent.TryGet<IItemStackFeature>(out var currentItemData))
             return false;
 
         return State.ItemContent.Id == itemContent.Id && currentItemData.IsStackAble;
@@ -23,7 +18,7 @@ public class SlotData
     {
         remainingCount = addCount;
 
-        if (itemContent == null || !itemContent.TryGet<IItemData>(out var itemData) || addCount <= 0)
+        if (itemContent == null || !itemContent.TryGet<IItemStackFeature>(out var itemData) || addCount <= 0)
             return false;
 
         if (IsEmpty)

@@ -4,7 +4,7 @@ public static class WorldParameters
 {
     public static bool IsInitialized => WorldConfigBoot.Instance != null && WorldConfigBoot.Instance.Config != null;
     public static WorldConfig Config => RequireConfig();
-    public static int Seed => RequireConfig().Seed;
+    public static int Seed => RequireConfig().seedFromConfig ? RequireConfig().Seed : runtimeSeed;
     public static int ChunkSize => RequireConfig().ChunkSize;
     public static int WorldDimension => RequireConfig().WorldDimension;
     public static int ViewDistance => RequireConfig().ViewDistance;
@@ -29,7 +29,8 @@ public static class WorldParameters
     public static int WorldSize => ChunkSize * WorldDimension;
     public static Vector2Int CentralChunk => new(WorldDimension / 2, WorldDimension / 2);
     public static Vector2 CentralPoint => new(CentralChunk.x * ChunkSize + ChunkSize / 2, CentralChunk.y * ChunkSize + ChunkSize / 2);
-
+    public static int runtimeSeed;
+    
     public static void Initialize(WorldConfig config)
     {
         CMS.Initialize(config != null ? config.Content : null);

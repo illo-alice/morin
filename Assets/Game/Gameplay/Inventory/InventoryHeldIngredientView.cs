@@ -4,7 +4,7 @@ using UnityEngine.Serialization;
 
 public class InventoryHeldIngredientView : MonoBehaviour
 {
-    public static InventoryHeldIngredientView Instance { get; private set; }
+    public static InventoryHeldIngredientView Instance => G.TryGet<InventoryHeldIngredientView>(out var instance) ? instance : null;
 
     [SerializeField] private Transform _holdPosition;
     [SerializeField] private bool _followHoldPosition = true;
@@ -25,10 +25,10 @@ public class InventoryHeldIngredientView : MonoBehaviour
 
     private void Awake()
     {
-        if (Instance != null && Instance != this)
+        if (G.TryGet<InventoryHeldIngredientView>(out var instance) && instance != this)
             return;
 
-        Instance = this;
+        G.Register(this);
     }
 
     private void OnEnable()
@@ -59,8 +59,7 @@ public class InventoryHeldIngredientView : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (Instance == this)
-            Instance = null;
+        G.Unregister(this);
 
         UnbindInventory();
         ClearView();

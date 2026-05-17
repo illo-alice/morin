@@ -30,6 +30,70 @@ public static class PropDeltaStore
     {
         DeltasByKey.Clear();
     }
+
+    public static PropDeltaStoreSaveData CaptureSaveData()
+    {
+        var data = new PropDeltaStoreSaveData
+        {
+            entries = new List<PropDeltaStoreSaveEntry>(DeltasByKey.Count)
+        };
+
+        foreach (var pair in DeltasByKey)
+        {
+            data.entries.Add(new PropDeltaStoreSaveEntry
+            {
+                chunkX = pair.Key.chunkX,
+                chunkY = pair.Key.chunkY,
+                propStableId = pair.Key.propStableId,
+                objectId = pair.Key.objectId,
+                handlerTypeId = pair.Key.handlerTypeId,
+                json = pair.Value
+            });
+        }
+
+        return data;
+    }
+
+    public static void RestoreSaveData(PropDeltaStoreSaveData data)
+    {
+        DeltasByKey.Clear();
+
+        if (data?.entries == null)
+            return;
+
+        for (var i = 0; i < data.entries.Count; i++)
+        {
+            var entry = data.entries[i];
+
+            if (string.IsNullOrEmpty(entry.json))
+                continue;
+
+            DeltasByKey[new PropDeltaKey(
+                entry.chunkX,
+                entry.chunkY,
+                entry.propStableId,
+                entry.objectId,
+                entry.handlerTypeId
+            )] = entry.json;
+        }
+    }
+}
+
+[Serializable]
+public sealed class PropDeltaStoreSaveData
+{
+    public List<PropDeltaStoreSaveEntry> entries = new();
+}
+
+[Serializable]
+public sealed class PropDeltaStoreSaveEntry
+{
+    public int chunkX;
+    public int chunkY;
+    public int propStableId;
+    public int objectId;
+    public int handlerTypeId;
+    public string json;
 }
 
 public readonly struct PropDeltaKey : IEquatable<PropDeltaKey>

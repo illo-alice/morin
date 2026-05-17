@@ -18,7 +18,7 @@ public class InventoryManager : MonoBehaviour
         public UnityEngine.Object Source => itemContent;
     }
 
-    public static InventoryManager Instance { get; private set; }
+    public static InventoryManager Instance => G.TryGet<InventoryManager>(out var instance) ? instance : null;
     public event Action<CMSContent> SelectedItemChanged;
 
     [SerializeField] private List<InventorySlot> uiSlots = new();
@@ -49,13 +49,13 @@ public class InventoryManager : MonoBehaviour
 
     private void Awake()
     {
-        if (Instance != null && Instance != this)
+        if (G.TryGet<InventoryManager>(out var instance) && instance != this)
         {
             Destroy(gameObject);
             return;
         }
 
-        Instance = this;
+        G.Register(this);
         InitializeSlots();
     }
 
@@ -91,8 +91,7 @@ public class InventoryManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (Instance == this)
-            Instance = null;
+        G.Unregister(this);
 
         _input?.Dispose();
         _input = null;
@@ -119,7 +118,7 @@ public class InventoryManager : MonoBehaviour
     {
         addedCount = 0;
 
-        if (itemContent == null || !itemContent.Has<IItemData>() || count <= 0)
+        if (itemContent == null || !itemContent.Has<IItemStackFeature>() || count <= 0)
             return false;
 
         var remaining = count;
@@ -155,6 +154,11 @@ public class InventoryManager : MonoBehaviour
     public void SelectSlot(int index)
     {
         SelectSlot(index, false);
+    }
+
+    public void ForceSelectSlot(int index)
+    {
+        SelectSlot(index, true);
     }
 
     private void SelectSlot(int index, bool force)
@@ -283,10 +287,10 @@ public class InventoryManager : MonoBehaviour
 
             var itemContent = startingItem.ItemContent;
 
-            if (itemContent == null || !itemContent.Has<IItemData>())
+            if (itemContent == null || !itemContent.Has<IItemStackFeature>())
             {
                 if (startingItem.Source != null)
-                    Debug.LogWarning($"{nameof(InventoryManager)} starting item content must have {nameof(IItemData)} feature.", startingItem.Source);
+                    Debug.LogWarning($"{nameof(InventoryManager)} starting item content must have {nameof(IItemStackFeature)} feature.", startingItem.Source);
 
                 continue;
             }

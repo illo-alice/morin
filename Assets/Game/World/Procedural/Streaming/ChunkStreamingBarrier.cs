@@ -3,7 +3,7 @@ using System.Collections;
 using System;
 using UnityEngine;
 
-public class ChunkStreamingBarrier : MonoBehaviour, IProgressBootable
+public class ChunkStreamingBarrier : MonoBehaviour, IRoutineBootable
 {
     private enum Edge
     {
@@ -36,12 +36,7 @@ public class ChunkStreamingBarrier : MonoBehaviour, IProgressBootable
         }
     }
 
-    public void Boot()
-    {
-        StartCoroutine(BootRoutine(null));
-    }
-
-    public IEnumerator BootRoutine(Action<BootProgress> onProgress)
+    public IEnumerator Boot(Action<BootProgress> onProgress)
     {
         EnsureConfigured();
 

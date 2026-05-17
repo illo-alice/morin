@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class GoalManager : MonoBehaviour, IProgressBootable
+public class GoalManager : MonoBehaviour, IRoutineBootable
 {
     [SerializeField] private int _bootSequenceNumber = 3;
     [SerializeField] private PreGeneratorBoot _preGenerator;
@@ -20,26 +20,18 @@ public class GoalManager : MonoBehaviour, IProgressBootable
 
     public int BootSequenceNumber => _bootSequenceNumber;
 
-    public static GoalManager Instance { get; private set; }
+    public static GoalManager Instance => G.TryGet<GoalManager>(out var instance) ? instance : null;
 
     private void OnDestroy()
     {
         UnsubscribeGoalEvents();
 
-        if (Instance == this)
-            Instance = null;
+        G.Unregister(this);
     }
     
-    public void Boot()
+    public IEnumerator Boot(Action<BootProgress> onProgress)
     {
-        Instance = this;
-        SubscribeGoalEvents();
-        GenerateGoals(_preGenerator != null ? _preGenerator.currentData : null);
-    }
-
-    public IEnumerator BootRoutine(Action<BootProgress> onProgress)
-    {
-        Instance = this;
+        G.Register(this);
         SubscribeGoalEvents();
         
         onProgress?.Invoke(new BootProgress(0f, "Preparing goal generation"));

@@ -36,18 +36,18 @@ public class SoundManager : MonoBehaviour
     private AudioSource _idleMusicSource;
     private Coroutine _musicFadeRoutine;
 
-    public static SoundManager Instance { get; private set; }
-    public static bool HasInstance => Instance != null;
+    public static SoundManager Instance => G.TryGet<SoundManager>(out var instance) ? instance : null;
+    public static bool HasInstance => G.TryGet<SoundManager>(out _);
 
     private void Awake()
     {
-        if (Instance != null && Instance != this)
+        if (G.TryGet<SoundManager>(out var instance) && instance != this)
         {
             Destroy(gameObject);
             return;
         }
 
-        Instance = this;
+        G.Register(this);
 
         if (_dontDestroyOnLoad)
             DontDestroyOnLoad(gameObject);
@@ -59,8 +59,7 @@ public class SoundManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (Instance == this)
-            Instance = null;
+        G.Unregister(this);
     }
 
     private void Update()

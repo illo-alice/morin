@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Collections;
 using UnityEngine;
 
-public class ChunkStreamer : MonoBehaviour, IProgressBootable
+public class ChunkStreamer : MonoBehaviour, IRoutineBootable
 {
     private const int SafetyChunkBorder = 1;
 
@@ -20,6 +20,15 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
 
     public Vector2Int CurrentChunk => _currentChunk;
 
+    public void SaveLoadedPropDeltas()
+    {
+        foreach (var chunkData in _chunks.Values)
+        {
+            if (chunkData?.propsRoot != null)
+                ProceduralPropDeltaUtility.SaveAllUnder(chunkData.propsRoot);
+        }
+    }
+
     public void SetPlayer(Transform transform)
     {
         _player = transform;
@@ -35,7 +44,31 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
     {
         onProgress?.Invoke(new BootProgress(0f, "Preparing player streaming"));
 
-        SetPlayer(player);
+        _player = player;
+
+        if (_player == null || !WorldParameters.IsInitialized)
+        {
+            onProgress?.Invoke(new BootProgress(1f, "Player streaming ready"));
+            yield break;
+        }
+
+        _currentChunk = ChunkUtil.PointToChunkIndex(new Vector2(_player.position.x, _player.position.z));
+
+        var chunkRoutine = StreamOrUpdateChunkRoutine(_currentChunk, () => false);
+
+        while (chunkRoutine.MoveNext())
+            yield return null;
+
+        if (_chunks.TryGetValue(_currentChunk, out var chunkData) && IsChunkFullyReady(chunkData))
+        {
+            Physics.SyncTransforms();
+            UpdateChunks();
+        }
+        else
+        {
+            Debug.LogError($"{nameof(ChunkStreamer)} failed to prepare player start chunk {_currentChunk.x}:{_currentChunk.y}.", this);
+        }
+
         onProgress?.Invoke(new BootProgress(1f, "Player streaming ready"));
         yield return null;
     }
@@ -406,12 +439,7 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
     }
 
     public int BootSequenceNumber => _bootSequenceNumber;
-    public void Boot()
-    {
-        StartCoroutine(BootRoutine(null));
-    }
-
-    public IEnumerator BootRoutine(Action<BootProgress> onProgress)
+    public IEnumerator Boot(Action<BootProgress> onProgress)
     {
         if (!WorldParameters.IsInitialized)
         {
@@ -432,20 +460,51 @@ public class ChunkStreamer : MonoBehaviour, IProgressBootable
         while (chunkRoutine.MoveNext())
             yield return null;
 
-        if (!_chunks.TryGetValue(bootChunk, out var chunkData) || chunkData.meshFilter.sharedMesh == null)
+        if (!_chunks.TryGetValue(bootChunk, out var chunkData) || !IsChunkFullyReady(chunkData))
         {
-            Debug.LogError($"{nameof(ChunkStreamer)} failed to generate boot chunk {bootChunk.x}:{bootChunk.y}.", this);
+            Debug.LogError($"{nameof(ChunkStreamer)} failed to fully generate boot chunk {bootChunk.x}:{bootChunk.y}.", this);
             onProgress?.Invoke(new BootProgress(1f, "Chunk generation failed"));
             yield break;
         }
 
+        Physics.SyncTransforms();
         onProgress?.Invoke(new BootProgress(1f, $"Chunk {bootChunk.x}:{bootChunk.y} ready"));
         yield return null;
     }
 
     private Vector2Int GetBootChunkIndex()
     {
+        if (PlayerTransformSaveAdapter.TryGetSavedPosition(out var savedPlayerPosition))
+            return ChunkUtil.PointToChunkIndex(new Vector2(savedPlayerPosition.x, savedPlayerPosition.z));
+
         return WorldParameters.CentralChunk;
+    }
+
+    private static bool IsChunkFullyReady(ChunkData chunkData)
+    {
+        if (chunkData == null ||
+            chunkData.meshFilter == null ||
+            chunkData.meshFilter.sharedMesh == null ||
+            chunkData.meshCollider == null ||
+            chunkData.meshCollider.sharedMesh == null ||
+            !chunkData.propsSpawned)
+        {
+            return false;
+        }
+
+        var structures = chunkData.propsRoot.GetComponentsInChildren<StructureRoot>(true);
+
+        for (var i = 0; i < structures.Length; i++)
+            if (!structures[i].IsInitialized)
+                return false;
+
+        var buildings = chunkData.propsRoot.GetComponentsInChildren<Building>(true);
+
+        for (var i = 0; i < buildings.Length; i++)
+            if (!buildings[i].IsBooted)
+                return false;
+
+        return true;
     }
 
     private static bool IsBootCompleted()

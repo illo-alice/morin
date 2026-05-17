@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class BootEnd : MonoBehaviour, IBootable
+public class BootEnd : MonoBehaviour, IVoidBootable
 {
     [SerializeField] private PreGeneratorBoot _preGeneratorBoot;
     [SerializeField] private int _bootSequenceNumber = 9;

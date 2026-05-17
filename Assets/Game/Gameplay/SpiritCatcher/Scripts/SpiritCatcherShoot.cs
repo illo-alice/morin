@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -165,6 +166,27 @@ public class SpiritCatcherShoot : MonoBehaviour
         }
     }
 
+    public static List<int> CaptureSavedSpirits()
+    {
+        var spirits = new List<int>(CapturedSpirits.Count);
+
+        for (var i = 0; i < CapturedSpirits.Count; i++)
+            spirits.Add((int)CapturedSpirits[i]);
+
+        return spirits;
+    }
+
+    public static void RestoreSavedSpirits(List<int> spirits)
+    {
+        CapturedSpirits.Clear();
+
+        if (spirits == null)
+            return;
+
+        for (var i = 0; i < spirits.Count; i++)
+            CapturedSpirits.Add((SpiritType)spirits[i]);
+    }
+
     private bool TryGetReleaseHit(Vector3 from, Vector3 to, out Vector3 hitPosition)
     {
         hitPosition = to;
@@ -189,4 +211,5 @@ public class SpiritCatcherShoot : MonoBehaviour
         hitPosition = hit.point - delta.normalized * _spiritReleaseRadius;
         return true;
     }
+
 }

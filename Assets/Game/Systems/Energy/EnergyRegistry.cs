@@ -1,7 +1,8 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class EnergyRegistry : MonoBehaviour, IBootable, IEnergyService
+public class EnergyRegistry : MonoBehaviour, IVoidBootable, IEnergyService, ISaveable, ISaveKeyProvider
 {
     [SerializeField] private PreGeneratorBoot _preGeneratorBoot;
     [SerializeField] private int _sequenceNumber = 2;
@@ -12,14 +13,13 @@ public class EnergyRegistry : MonoBehaviour, IBootable, IEnergyService
     public readonly Dictionary<int, EnergyVector> energyByRegionId = new();
     
     public int BootSequenceNumber => _sequenceNumber;
+    public string SaveKey => "world.energy_registry";
     
-    public static EnergyRegistry Instance { get; private set; }
+    public static EnergyRegistry Instance => G.TryGet<EnergyRegistry>(out var instance) ? instance : null;
 
     private void OnDestroy()
     {
-        if (Instance == this)
-            Instance = null;
-
+        G.Unregister(this);
         G.Unregister<IEnergyService>(this);
     }
     
@@ -48,8 +48,11 @@ public class EnergyRegistry : MonoBehaviour, IBootable, IEnergyService
         foreach (var region in regions.Keys)
             energyByRegionId[region] = default;
         
-        Instance = this;
+        G.Register(this);
         G.Register<IEnergyService>(this);
+
+        if (SaveManager.Instance != null)
+            SaveManager.Instance.TryRestore(this);
     }
 
     public bool AddEnergyCents(int regionId, EnergyType energyType, int cents)
@@ -198,5 +201,59 @@ public class EnergyRegistry : MonoBehaviour, IBootable, IEnergyService
         energyByRegionId[sourceRegionId] = sourceEnergy;
         energyByRegionId[targetRegionId] = targetEnergy;
         return true;
+    }
+
+    public bool TryCaptureSave(out string json)
+    {
+        var state = new State
+        {
+            entries = new List<Entry>(energyByRegionId.Count)
+        };
+
+        foreach (var pair in energyByRegionId)
+        {
+            state.entries.Add(new Entry
+            {
+                regionId = pair.Key,
+                energy = pair.Value
+            });
+        }
+
+        json = JsonUtility.ToJson(state);
+        return true;
+    }
+
+    public void RestoreSave(string json)
+    {
+        if (string.IsNullOrEmpty(json))
+            return;
+
+        var state = JsonUtility.FromJson<State>(json);
+
+        if (state?.entries == null)
+            return;
+
+        for (var i = 0; i < state.entries.Count; i++)
+        {
+            var entry = state.entries[i];
+
+            if (!energyByRegionId.ContainsKey(entry.regionId))
+                continue;
+
+            energyByRegionId[entry.regionId] = entry.energy;
+        }
+    }
+
+    [Serializable]
+    private sealed class State
+    {
+        public List<Entry> entries = new();
+    }
+
+    [Serializable]
+    private sealed class Entry
+    {
+        public int regionId;
+        public EnergyVector energy;
     }
 }

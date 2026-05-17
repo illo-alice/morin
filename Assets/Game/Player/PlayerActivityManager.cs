@@ -4,28 +4,28 @@ using UnityEngine.Events;
 
 public sealed class PlayerActivityManager : MonoBehaviour
 {
-    private static PlayerActivityManager _instance;
-
     public static PlayerActivityManager Instance
     {
         get
         {
-            if (_instance != null)
-                return _instance;
+            if (G.TryGet<PlayerActivityManager>(out var instance))
+                return instance;
 
-            _instance = FindFirstObjectByType<PlayerActivityManager>();
+            instance = FindFirstObjectByType<PlayerActivityManager>();
 
-            if (_instance != null)
-                return _instance;
+            if (instance != null)
+            {
+                G.Register(instance);
+                return instance;
+            }
 
             var managerObject = new GameObject(nameof(PlayerActivityManager));
-            _instance = managerObject.AddComponent<PlayerActivityManager>();
-            return _instance;
+            return managerObject.AddComponent<PlayerActivityManager>();
         }
     }
 
-    public static PlayerActivityManager Current => _instance;
-    public static bool HasInstance => _instance != null;
+    public static PlayerActivityManager Current => G.TryGet<PlayerActivityManager>(out var instance) ? instance : null;
+    public static bool HasInstance => G.TryGet<PlayerActivityManager>(out _);
 
     public readonly UnityEvent<PlayerActivityKind> OnActiveActivityChanged = new();
 
@@ -35,19 +35,18 @@ public sealed class PlayerActivityManager : MonoBehaviour
 
     private void Awake()
     {
-        if (_instance != null && _instance != this)
+        if (G.TryGet<PlayerActivityManager>(out var instance) && instance != this)
         {
             Destroy(gameObject);
             return;
         }
 
-        _instance = this;
+        G.Register(this);
     }
 
     private void OnDestroy()
     {
-        if (_instance == this)
-            _instance = null;
+        G.Unregister(this);
     }
 
     public bool TryActivate(PlayerActivityKind activityKind, UnityEngine.Object owner)

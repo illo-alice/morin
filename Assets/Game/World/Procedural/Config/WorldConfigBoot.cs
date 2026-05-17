@@ -1,31 +1,30 @@
 using UnityEngine;
 
-public class WorldConfigBoot : MonoBehaviour, IBootable
+public class WorldConfigBoot : MonoBehaviour, IVoidBootable
 {
     [SerializeField] private int _bootSequenceNumber = 0;
     [SerializeField] private WorldConfig _config;
     [SerializeField] private bool _dontDestroyOnLoad = true;
 
-    public static WorldConfigBoot Instance { get; private set; }
+    public static WorldConfigBoot Instance => G.TryGet<WorldConfigBoot>(out var instance) ? instance : null;
     public WorldConfig Config => _config;
 
     public int BootSequenceNumber => _bootSequenceNumber;
 
     private void Awake()
     {
-        if (Instance != null && Instance != this)
+        if (G.TryGet<WorldConfigBoot>(out var instance) && instance != this)
         {
             Destroy(gameObject);
             return;
         }
 
-        Instance = this;
+        G.Register(this);
     }
 
     private void OnDestroy()
     {
-        if (Instance == this)
-            Instance = null;
+        G.Unregister(this);
     }
 
     public void Boot()

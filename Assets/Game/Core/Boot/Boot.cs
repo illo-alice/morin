@@ -2,13 +2,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Collections;
 using System;
-using UnityEngine.Events;
 using UnityEngine;
 
 public class Boot : MonoBehaviour, IBootProgressSource
 {
-    public readonly UnityEvent<BootProgress> OnProgressChanged = new();
-    public readonly UnityEvent OnBootFinished = new();
+    
     public bool Finished { get; private set; }
     public bool IsFinished => Finished;
     public event Action<BootProgress> ProgressChanged;
@@ -61,40 +59,45 @@ public class Boot : MonoBehaviour, IBootProgressSource
         {
             var bootable = _bootables[i];
 
-            if (bootable is IProgressBootable progressBootable)
+            if (bootable is IRoutineBootable routineBootable)
             {
-                yield return progressBootable.BootRoutine(progress =>
+                yield return routineBootable.Boot(progress =>
                     ReportProgress(new BootProgress((i + progress.Value) / _bootables.Count, progress.Message)));
 
                 continue;
             }
 
-            bootable.Boot();
-            ReportProgress(new BootProgress((i + 1f) / _bootables.Count, bootable.GetType().Name));
-            yield return null;
+            if (bootable is IVoidBootable voidBootable)
+            {
+                voidBootable.Boot();
+                ReportProgress(new BootProgress((i + 1f) / _bootables.Count, bootable.GetType().Name));
+                yield return null;
+            }
         }
 
         Finished = true;
         FinishedEvent?.Invoke();
-        OnBootFinished.Invoke();
     }
 
     private void ReportProgress(BootProgress progress)
     {
         ProgressChanged?.Invoke(progress);
-        OnProgressChanged.Invoke(progress);
     }
 }
 
 public interface IBootable
 {
     int BootSequenceNumber { get; }
+}
+
+public interface IVoidBootable : IBootable
+{
     void Boot();
 }
 
-public interface IProgressBootable : IBootable
+public interface IRoutineBootable : IBootable
 {
-    IEnumerator BootRoutine(System.Action<BootProgress> onProgress);
+    IEnumerator Boot(Action<BootProgress> onProgress);
 }
 
 public readonly struct BootProgress

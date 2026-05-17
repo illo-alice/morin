@@ -8,7 +8,7 @@ public class PlayerCamera : MonoBehaviour
     
     public Camera Value => _camera;
     
-    public static PlayerCamera instance;
+    public static PlayerCamera instance => G.TryGet<PlayerCamera>(out var instance) ? instance : null;
     
     public readonly static UnityEvent<PlayerCamera> OnInstanceCreated = new();
     
@@ -17,13 +17,12 @@ public class PlayerCamera : MonoBehaviour
         if (_camera == null)
             _camera = GetComponent<Camera>();
 
-        instance = this;
+        G.Register(this);
         OnInstanceCreated.Invoke(this);
     }
 
     private void OnDestroy()
     {
-        if (instance == this)
-            instance = null;
+        G.Unregister(this);
     }
 }

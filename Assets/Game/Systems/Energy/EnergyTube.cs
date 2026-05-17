@@ -8,6 +8,8 @@ using UnityEngine.Events;
 
 public class EnergyTube : MonoBehaviour, IInteractable, IPropDeltaHandler
 {
+    private const int MaxLoadedItemResolveFrames = 600;
+
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
     private static readonly int ColorId = Shader.PropertyToID("_Color");
     private static readonly int TintColorId = Shader.PropertyToID("_TintColor");
@@ -26,6 +28,7 @@ public class EnergyTube : MonoBehaviour, IInteractable, IPropDeltaHandler
     [SerializeField] private EnergyTubeIngredientLoadedEvent _onIngredientLoaded;
 
     private readonly List<CMSContent> _loadedItems = new();
+    private Coroutine _restoreLoadedItemsRoutine;
     private bool _isAnimatingLoad;
     private bool _houseEnergyCompleted;
 
@@ -402,7 +405,14 @@ public class EnergyTube : MonoBehaviour, IInteractable, IPropDeltaHandler
 
     private void UpdateNextIngredientHint()
     {
-        _collectionPanel.SetNextIngredient(GetNextExpectedIngredient());
+        _collectionPanel.SetNextIngredient(CanShowNextIngredient() ? GetNextExpectedIngredient() : null);
+    }
+
+    private bool CanShowNextIngredient()
+    {
+        return _collectionPanel != null &&
+               _collectionPanel.CollectionStartedState &&
+               !_collectionPanel.HasCompletedAllCollections;
     }
 
     private CMSContent GetNextExpectedIngredient()
@@ -459,7 +469,9 @@ public class EnergyTube : MonoBehaviour, IInteractable, IPropDeltaHandler
         var delta = new Delta
         {
             loadedItemIds = new List<string>(),
-            houseEnergyCompleted = _houseEnergyCompleted
+            houseEnergyCompleted = _houseEnergyCompleted,
+            hasCollectionPanelState = _collectionPanel != null,
+            collectionPanel = _collectionPanel != null ? _collectionPanel.CaptureDeltaData() : default
         };
 
         foreach (var ingredient in _loadedItems)
@@ -480,24 +492,92 @@ public class EnergyTube : MonoBehaviour, IInteractable, IPropDeltaHandler
         var delta = JsonUtility.FromJson<Delta>(deltaJson);
 
         _houseEnergyCompleted = delta.houseEnergyCompleted;
-        _loadedItems.Clear();
 
-        if (delta.loadedItemIds != null)
-        {
-            foreach (var id in delta.loadedItemIds)
-            {
-                if (IngredientContent.TryGet(id, out var ingredient, out _))
-                    _loadedItems.Add(ingredient);
-            }
-        }
+        if (delta.hasCollectionPanelState && _collectionPanel != null)
+            _collectionPanel.ApplyDeltaData(delta.collectionPanel);
 
-        StartCoroutine(RefreshViewAfterDelta());
+        RestoreLoadedItems(delta.loadedItemIds);
     }
 
-    private IEnumerator RefreshViewAfterDelta()
+    private void RestoreLoadedItems(List<string> loadedItemIds)
     {
-        yield return null;
+        if (_restoreLoadedItemsRoutine != null)
+            StopCoroutine(_restoreLoadedItemsRoutine);
+
+        _restoreLoadedItemsRoutine = StartCoroutine(RestoreLoadedItemsWhenReady(loadedItemIds));
+    }
+
+    private IEnumerator RestoreLoadedItemsWhenReady(List<string> loadedItemIds)
+    {
+        _loadedItems.Clear();
+
+        if (loadedItemIds == null || loadedItemIds.Count == 0)
+        {
+            yield return WaitForRecipeReady();
+            RefreshCollectionView();
+            _restoreLoadedItemsRoutine = null;
+            yield break;
+        }
+
+        var frameCount = 0;
+
+        while (!TryResolveLoadedItems(loadedItemIds, false) && frameCount < MaxLoadedItemResolveFrames)
+        {
+            frameCount++;
+            yield return null;
+        }
+
+        if (frameCount >= MaxLoadedItemResolveFrames)
+            TryResolveLoadedItems(loadedItemIds, true);
+
+        yield return WaitForRecipeReady();
         RefreshCollectionView();
+        _restoreLoadedItemsRoutine = null;
+    }
+
+    private IEnumerator WaitForRecipeReady()
+    {
+        var frameCount = 0;
+
+        while (!IsRecipeReadyForCurrentSelection() && frameCount < MaxLoadedItemResolveFrames)
+        {
+            frameCount++;
+            yield return null;
+        }
+    }
+
+    private bool IsRecipeReadyForCurrentSelection()
+    {
+        ResolveReferences();
+
+        if (_collectionPanel == null || !_collectionPanel.CollectionStartedState)
+            return true;
+
+        return _recipeGenerator != null && _recipeGenerator.HasCompleteRecipe(_collectionPanel.SelectedKey);
+    }
+
+    private bool TryResolveLoadedItems(List<string> loadedItemIds, bool allowPartial)
+    {
+        var resolvedItems = new List<CMSContent>(loadedItemIds.Count);
+
+        for (var i = 0; i < loadedItemIds.Count; i++)
+        {
+            var id = loadedItemIds[i];
+
+            if (!IngredientContent.TryGet(id, out var ingredient, out _))
+            {
+                if (allowPartial)
+                    continue;
+
+                return false;
+            }
+
+            resolvedItems.Add(ingredient);
+        }
+
+        _loadedItems.Clear();
+        _loadedItems.AddRange(resolvedItems);
+        return true;
     }
 
     private void RefreshCollectionView()
@@ -511,6 +591,8 @@ public class EnergyTube : MonoBehaviour, IInteractable, IPropDeltaHandler
     {
         public List<string> loadedItemIds;
         public bool houseEnergyCompleted;
+        public bool hasCollectionPanelState;
+        public EnergyCollectionPanel.Delta collectionPanel;
     }
 }
 

@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 
 [Serializable]
-public class IngredientData : IItemData, IContentDisplayFeature, IInventoryIconFeature
+public class IngredientData : IItemStackFeature, IContentDisplayFeature, IInventoryIconFeature
 {
     public int StableId { get; set; }
     public string DisplayName { get; set; }

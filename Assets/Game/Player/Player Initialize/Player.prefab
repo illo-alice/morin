@@ -325,7 +325,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fc955ab3ba5b22145aecfbefb8c8f6f6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpiritCatcherVisualController
-  _spiritCatcherDefinition: {fileID: 11400000, guid: db2b45c63acc7b4448a9f41b67e5e3f4, type: 2}
   _prefab: {fileID: 7626738062300269918, guid: efaa220b6686712448c91c301b5a79bc, type: 3}
   _anchor: {fileID: 5225592832910397049}
 --- !u!114 &3319998204694561119
@@ -1402,11 +1401,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 910000000000000034, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_Size
-      value: 0.38481277
+      value: 0.38481274
       objectReference: {fileID: 0}
     - target: {fileID: 910000000000000034, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_Value
-      value: 0.000032102256
+      value: 0.00003429807
       objectReference: {fileID: 0}
     - target: {fileID: 910000000000000051, guid: 5cf6dbe786f062049b30e7a517832535, type: 3}
       propertyPath: m_AnchorMax.x

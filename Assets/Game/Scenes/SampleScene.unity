@@ -14,19 +14,19 @@ OcclusionCullingSettings:
 RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
-  m_Fog: 0
+  m_Fog: 1
   m_FogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
-  m_FogMode: 3
+  m_FogMode: 1
   m_FogDensity: 0.01
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
-  m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
-  m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
+  m_AmbientSkyColor: {r: 0.09895191, g: 0.042007834, b: 0.1509434, a: 1}
+  m_AmbientEquatorColor: {r: 0.07935497, g: 0.038180854, b: 0.20754719, a: 1}
+  m_AmbientGroundColor: {r: 0, g: 0, b: 0, a: 1}
   m_AmbientIntensity: 1
-  m_AmbientMode: 0
+  m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 7df8d25cdb671426ea28b6086940cb84, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -2075,7 +2075,7 @@ Light:
   serializedVersion: 12
   m_Type: 1
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 2
+  m_Intensity: 0.2
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -2721,7 +2721,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   _preGeneratorBoot: {fileID: 97046946}
-  _bootSequenceNumber: 9
+  _bootSequenceNumber: 11
 --- !u!114 &538103333 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 1167505679123504153, guid: 0ec086561ba63934398215856a2bfaea, type: 3}
@@ -3589,6 +3589,11 @@ GameObject:
   - component: {fileID: 780127155}
   - component: {fileID: 780127156}
   - component: {fileID: 780127157}
+  - component: {fileID: 780127158}
+  - component: {fileID: 780127159}
+  - component: {fileID: 780127160}
+  - component: {fileID: 780127161}
+  - component: {fileID: 780127162}
   m_Layer: 0
   m_Name: Boot
   m_TagString: Untagged
@@ -3645,6 +3650,82 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LoadingScreen
   _prefab: {fileID: -7929439040969193158, guid: a33c34a1d8ef53c49a73c78cf1867731, type: 3}
+--- !u!114 &780127158
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 780127154}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c07f64f4db4fb18fa7d6c8f7e8a912, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SaveManager
+  _savePath: save.json
+  _objectsPerFrame: 8
+  _loadOnAwake: 0
+  _saveOnApplicationQuit: 1
+  _autoSaveEnabled: 1
+  _autoSaveIntervalSeconds: 10
+--- !u!114 &780127159
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 780127154}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a70639f4f5a44308c07cd4f81a81c03, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldPersistenceSaveAdapter
+  _bootSequenceNumber: 2
+  _loadDuringBoot: 1
+--- !u!114 &780127160
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 780127154}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26f068b6ee914a24a4d70c1e4e9984aa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InventorySaveAdapter
+  _bootSequenceNumber: 10
+  _loadDuringBoot: 1
+--- !u!114 &780127161
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 780127154}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5878f56c4613425dafff70f96da8ccb1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerTransformSaveAdapter
+  _bootSequenceNumber: 10
+  _loadDuringBoot: 1
+--- !u!114 &780127162
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 780127154}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09e7f0b7acee4c2fa9dbabf2b35a06fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PersistentWorldObjectPrefabRegistry
+  _prefabs:
+  - {fileID: 3300163490306026010, guid: 3d67f2422ee5ed044bf42815a5841647, type: 3}
+  - {fileID: 6936326721890020770, guid: cc8587509385db942a24368d66f1bcd2, type: 3}
+  - {fileID: 3594803155759196236, guid: 9acdebf6474b32e47beb949051c9f3ec, type: 3}
 --- !u!1001 &784991021
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5298,8 +5379,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.00000047683716, y: 0}
-  m_SizeDelta: {x: 32, y: 32}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 15.29, y: 15.29}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1201698993
 MonoBehaviour:
@@ -5321,7 +5402,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 0deadde77c9afe544a0534f91adc39b3, type: 3}
+  m_Sprite: {fileID: 7498497128885114454, guid: 5cd079c168bbe514b9a8783721d0ba4d, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -5352,7 +5433,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCrosshairView
   _crosshairImage: {fileID: 1201698993}
-  _defaultSprite: {fileID: 21300000, guid: 0deadde77c9afe544a0534f91adc39b3, type: 3}
+  _defaultSprite: {fileID: 7498497128885114454, guid: 5cd079c168bbe514b9a8783721d0ba4d, type: 3}
   _defaultId: default
   _icons:
   - _id: interactable
@@ -8066,7 +8147,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: 8424ae4e448ef96419fc0b956c50dd63, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

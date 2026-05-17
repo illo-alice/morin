@@ -6,8 +6,6 @@ public sealed class ProceduralWorkScheduler : MonoBehaviour
 {
     private const float DefaultFrameBudgetMs = 3f;
 
-    private static ProceduralWorkScheduler _instance;
-
     [SerializeField] private float _frameBudgetMs = DefaultFrameBudgetMs;
 
     private readonly Queue<WorkItem> _queue = new();
@@ -29,12 +27,12 @@ public sealed class ProceduralWorkScheduler : MonoBehaviour
 
     public static void ResetRuntimeState()
     {
-        if (_instance == null)
+        if (!G.TryGet<ProceduralWorkScheduler>(out var scheduler))
             return;
 
-        var instance = _instance;
+        var instance = scheduler;
         instance.CompleteQueuedWork();
-        _instance = null;
+        G.Unregister(instance);
 
         if (instance != null)
             Destroy(instance.gameObject);
@@ -44,34 +42,34 @@ public sealed class ProceduralWorkScheduler : MonoBehaviour
     {
         get
         {
-            if (_instance != null)
-                return _instance;
+            if (G.TryGet<ProceduralWorkScheduler>(out var instance))
+                return instance;
 
             var gameObject = new GameObject(nameof(ProceduralWorkScheduler));
             gameObject.AddComponent<ProceduralWorkScheduler>();
 
-            return _instance;
+            return G.TryGet<ProceduralWorkScheduler>(out instance) ? instance : null;
         }
     }
 
     private void Awake()
     {
-        if (_instance != null && _instance != this)
+        if (G.TryGet<ProceduralWorkScheduler>(out var instance) && instance != this)
         {
             Destroy(gameObject);
             return;
         }
 
-        _instance = this;
+        G.Register(this);
     }
 
     private void OnDestroy()
     {
-        if (_instance != this)
+        if (!G.TryGet<ProceduralWorkScheduler>(out var instance) || instance != this)
             return;
 
         CompleteQueuedWork();
-        _instance = null;
+        G.Unregister(this);
     }
 
     private void Update()

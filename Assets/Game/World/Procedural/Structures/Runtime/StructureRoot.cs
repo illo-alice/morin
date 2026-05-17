@@ -4,6 +4,7 @@ using UnityEngine;
 public class StructureRoot : MonoBehaviour
 {
     public StructureContext Context { get; private set; }
+    public bool IsInitialized { get; private set; }
     public CMSContent Content => Context.Content;
     public int StableId => Context.StableId;
     public int RegionId => Context.RegionId;
@@ -13,6 +14,7 @@ public class StructureRoot : MonoBehaviour
     public void Initialize(StructureContext context)
     {
         Context = context;
+        IsInitialized = true;
 
         var modules = GetComponentsInChildren<IStructureRuntimeModule>(true);
 

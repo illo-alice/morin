@@ -61,6 +61,7 @@ public class WorldConfig : ScriptableObject
         ),
     };
 
+    public bool seedFromConfig;
     public int Seed => _seed;
     public int ChunkSize => Mathf.Max(1, _chunkSize);
     public int WorldDimension => Mathf.Max(1, _worldDimension);

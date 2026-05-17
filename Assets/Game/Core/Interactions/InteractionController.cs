@@ -24,11 +24,11 @@ public class InteractionController : MonoBehaviour
     public IInteractable HoveredInteractable { get; private set; }
     public int HoveredLayer => HoveredObject != null ? HoveredObject.layer : -1;
 
-    public static InteractionController instance;
+    public static InteractionController instance => G.TryGet<InteractionController>(out var instance) ? instance : null;
 
     private void Awake()
     {
-        instance = this;
+        G.Register(this);
     }
 
     private void Update()
@@ -55,8 +55,7 @@ public class InteractionController : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (instance == this)
-            instance = null;
+        G.Unregister(this);
 
         _inputActions?.Dispose();
         _inputActions = null;

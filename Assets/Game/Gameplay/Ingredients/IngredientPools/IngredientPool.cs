@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using LiquidVolumeFX;
 using UnityEngine;
 
-public class IngredientPool : MonoBehaviour, IProgressBootable
+public class IngredientPool : MonoBehaviour, IRoutineBootable
 {
     [SerializeField] private int _bootSequenceNumber = 7;
     [SerializeField] private IngredientFlaskHolder[] _flaskPrefabs;
@@ -28,7 +28,7 @@ public class IngredientPool : MonoBehaviour, IProgressBootable
     private readonly Dictionary<BiomeType, CMSContent[]> _dataByBiome = new();
     private IngredientNameDictionary _nameDictionary;
 
-    public static IngredientPool Instance { get; private set; }
+    public static IngredientPool Instance => G.TryGet<IngredientPool>(out var instance) ? instance : null;
     public static IReadOnlyList<IngredientFlaskHolder> FlaskPrefabs => Instance?._flaskPrefabs;
     public int BootSequenceNumber => _bootSequenceNumber;
 
@@ -39,22 +39,17 @@ public class IngredientPool : MonoBehaviour, IProgressBootable
 
     private void Awake()
     {
-        Instance = this;
+        G.Register(this);
     }
 
     private void OnDestroy()
     {
-        if (Instance == this)
-            Instance = null;
+        G.Unregister(this);
 
         _dataByBiome.Clear();
     }
 
-    public void Boot()
-    {
-    }
-
-    public IEnumerator BootRoutine(Action<BootProgress> onProgress)
+    public IEnumerator Boot(Action<BootProgress> onProgress)
     {
         onProgress?.Invoke(new BootProgress(0f, "Generating ingredients"));
 

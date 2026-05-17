@@ -44,7 +44,7 @@ public class FirstPersonPlayerController : MonoBehaviour
     [SerializeField] private UnityEvent _staminaDepleted = new();
     [SerializeField] private UnityEvent _staminaRecovered = new();
 
-    public static FirstPersonPlayerController instance;
+    public static FirstPersonPlayerController instance => G.TryGet<FirstPersonPlayerController>(out var instance) ? instance : null;
     
     private InputSystem_Actions _inputActions;
     private CharacterController _characterController;
@@ -153,7 +153,7 @@ public class FirstPersonPlayerController : MonoBehaviour
 
     private void Awake()
     {
-        instance = this;
+        G.Register(this);
         
         _characterController = GetComponent<CharacterController>();
         _stamina = Mathf.Max(0f, _maxStamina);
@@ -181,6 +181,7 @@ public class FirstPersonPlayerController : MonoBehaviour
 
     private void OnDestroy()
     {
+        G.Unregister(this);
         _inputActions?.Dispose();
         _inputActions = null;
     }
