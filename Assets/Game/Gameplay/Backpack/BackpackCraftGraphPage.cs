@@ -192,7 +192,9 @@ public class BackpackCraftGraphPage : MonoBehaviour
         }
 
         if (_infoText != null && _modeLabel != null && _modeLabel != _infoText)
-            _modeLabel.text = _selectedAction == BackpackRecipeIngredientAction.Makes ? "Makes" : "Sources";
+            _modeLabel.text = _selectedAction == BackpackRecipeIngredientAction.Makes
+                ? GameLocalization.Translate("Makes")
+                : GameLocalization.Translate("Sources");
 
         if (_selectedAction == BackpackRecipeIngredientAction.Makes)
             RenderMakes();
@@ -228,13 +230,41 @@ public class BackpackCraftGraphPage : MonoBehaviour
         if (!hasResult)
         {
             infoText.text = _selectedAction == BackpackRecipeIngredientAction.Makes
-                ? $"No ingredients contain {ingredientName}!"
-                : $"{ingredientName} does not contain any ingredients!";
+                ? FormatNoMakesText(ingredientName)
+                : FormatNoSourcesText(ingredientName);
             return;
         }
 
         infoText.text = _selectedAction == BackpackRecipeIngredientAction.Makes
-            ? $"Ingredients containing {ingredientName}:"
+            ? FormatMakesText(ingredientName)
+            : FormatSourcesText(ingredientName);
+    }
+
+    private static string FormatNoMakesText(string ingredientName)
+    {
+        return GameLocalization.IsRussian
+            ? $"Нет ингредиентов, содержащих {ingredientName}!"
+            : $"No ingredients contain {ingredientName}!";
+    }
+
+    private static string FormatNoSourcesText(string ingredientName)
+    {
+        return GameLocalization.IsRussian
+            ? $"{ingredientName} не содержит других ингредиентов!"
+            : $"{ingredientName} does not contain any ingredients!";
+    }
+
+    private static string FormatMakesText(string ingredientName)
+    {
+        return GameLocalization.IsRussian
+            ? $"Ингредиенты, содержащие {ingredientName}:"
+            : $"Ingredients containing {ingredientName}:";
+    }
+
+    private static string FormatSourcesText(string ingredientName)
+    {
+        return GameLocalization.IsRussian
+            ? $"Состав ингредиента {ingredientName}:"
             : $"{ingredientName} composition is below:";
     }
 

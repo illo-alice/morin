@@ -70,12 +70,14 @@ public class EnergyStructureInfo : MonoBehaviour, IStructureRuntimeModule
         var typeId = ResolveTypeId();
 
         if (HasFeature<FunnelFeature>())
-            return $"{title}\nregion: {ResolveRegionId()}";
+            return GameLocalization.IsRussian
+                ? $"{title}\nрегион: {ResolveRegionId()}"
+                : $"{title}\nregion: {ResolveRegionId()}";
 
         var price = ResolvePrice();
         var unitLabel = HasFeature<CageFeature>()
-            ? "/ spirit sec"
-            : "/ spirit";
+            ? GameLocalization.IsRussian ? "/ дух сек" : "/ spirit sec"
+            : GameLocalization.IsRussian ? "/ дух" : "/ spirit";
 
         return $"{title}\n{FormatEnergy(price)}\n{unitLabel}";
     }
@@ -178,21 +180,21 @@ public class EnergyStructureInfo : MonoBehaviour, IStructureRuntimeModule
     public static string FormatEnergy(EnergyVector energy)
     {
         if (energy.IsEmpty)
-            return "0 energy";
+            return GameLocalization.IsRussian ? "0 энергии" : "0 energy";
 
         var parts = new System.Collections.Generic.List<string>(3);
 
         var vibeCents = energy.GetCents(EnergyType.Vibe);
         if (vibeCents > 0)
-            parts.Add($"{EnergyVector.FormatCents(vibeCents)} vibe");
+            parts.Add($"{EnergyVector.FormatCents(vibeCents)} {GameLocalization.Translate("vibe")}");
 
         var electricCents = energy.GetCents(EnergyType.Electric);
         if (electricCents > 0)
-            parts.Add($"{EnergyVector.FormatCents(electricCents)} electric");
+            parts.Add($"{EnergyVector.FormatCents(electricCents)} {GameLocalization.Translate("electric")}");
 
         var smileCents = energy.GetCents(EnergyType.Smile);
         if (smileCents > 0)
-            parts.Add($"{EnergyVector.FormatCents(smileCents)} smile");
+            parts.Add($"{EnergyVector.FormatCents(smileCents)} {GameLocalization.Translate("smile")}");
 
         return string.Join(" + ", parts);
     }

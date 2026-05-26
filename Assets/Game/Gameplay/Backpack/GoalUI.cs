@@ -31,6 +31,17 @@ public class GoalUI : MonoBehaviour
         goal.Progress.OnValueChanged.AddListener(UpdateGoal);
     }
 
+    private void OnEnable()
+    {
+        GameLocalization.LanguageChanged += RefreshLanguage;
+        RefreshLanguage();
+    }
+
+    private void OnDisable()
+    {
+        GameLocalization.LanguageChanged -= RefreshLanguage;
+    }
+
     private void OnDestroy()
     {
         if (_goal != null)
@@ -49,8 +60,11 @@ public class GoalUI : MonoBehaviour
             bar.value = GetNormalizedProgress(goal.Progress);
         }
 
-        goalText.text = goal.DisplayName;
-        barText.text = goal.BarText;
+        if (goalText != null)
+            goalText.text = GameLocalization.TranslateGoalDisplayName(goal);
+
+        if (barText != null)
+            barText.text = goal.BarText;
     }
 
     private static float GetNormalizedProgress(GoalProgress progress)
@@ -76,7 +90,14 @@ public class GoalUI : MonoBehaviour
 
     private void SetRouteButtonVisible(bool visible)
     {
-        _routeButton.gameObject.SetActive(visible);
+        if (_routeButton != null)
+            _routeButton.gameObject.SetActive(visible);
+    }
+
+    private void RefreshLanguage()
+    {
+        if (_goal != null)
+            UpdateGoal(_goal);
     }
 
     private static int? GetTargetStructureId(IGoal goal)

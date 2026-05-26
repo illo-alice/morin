@@ -120,7 +120,9 @@ public class EnergyCollectionPanel : MonoBehaviour, IPropDeltaHandler, IBuilding
             var displayName = ingredient != null && ingredient.TryGet<IContentDisplayFeature>(out var display)
                 ? display.DisplayName
                 : null;
-            _nextIngredientText.text = !string.IsNullOrWhiteSpace(displayName) ? displayName : _noNextIngredientText;
+            _nextIngredientText.text = !string.IsNullOrWhiteSpace(displayName)
+                ? displayName
+                : GameLocalization.Translate(_noNextIngredientText);
         }
     }
 
@@ -162,9 +164,11 @@ public class EnergyCollectionPanel : MonoBehaviour, IPropDeltaHandler, IBuilding
     private string GetStartButtonText()
     {
         if (_collectionStarted)
-            return _startedText;
+            return GameLocalization.Translate(_startedText);
 
-        return _collectionsCompleted < MaxCollections ? _startButtonDefaultText : _completedText;
+        return _collectionsCompleted < MaxCollections
+            ? GameLocalization.Translate(_startButtonDefaultText)
+            : GameLocalization.Translate(_completedText);
     }
 
     private void SetInteractable(bool interactable)

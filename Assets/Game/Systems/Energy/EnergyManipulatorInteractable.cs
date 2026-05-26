@@ -66,6 +66,7 @@ public sealed class EnergyManipulatorInteractable : MonoBehaviour, IInteractable
         if (_inputActions != null)
         {
             _inputActions.UI.Cancel.performed -= OnCancelPerformed;
+            _inputActions.Disable();
             _inputActions.Dispose();
             _inputActions = null;
         }

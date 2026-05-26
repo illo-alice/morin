@@ -76,7 +76,7 @@ public class EnergyManipulatorMapView : MonoBehaviour
             _sourceRegionId = regionId;
             _targetRegionId = null;
             RefreshAll();
-            SetInfoText($"Source region: {regionId}\nSelect target region");
+            SetInfoText(FormatSourceAndSelectTarget(regionId));
         }
     }
     
@@ -238,6 +238,7 @@ public class EnergyManipulatorMapView : MonoBehaviour
 
     private void OnDestroy()
     {
+        _inputActions?.Disable();
         _inputActions?.Dispose();
         _inputActions = null;
     }
@@ -291,7 +292,7 @@ public class EnergyManipulatorMapView : MonoBehaviour
         _targetRegionId = regionId;
 
         RefreshAll();
-        SetInfoText($"Source region: {_sourceRegionId}\nTarget region: {_targetRegionId}");
+        SetInfoText(FormatSourceAndTarget(_sourceRegionId, _targetRegionId));
     }
 
     private void HandleRightClick(Vector2 mousePosition)
@@ -308,7 +309,7 @@ public class EnergyManipulatorMapView : MonoBehaviour
         RefreshAll();
 
         if (_sourceRegionId.HasValue)
-            SetInfoText($"Source region: {_sourceRegionId.Value}\nSelect target region");
+            SetInfoText(FormatSourceAndSelectTarget(_sourceRegionId.Value));
         else
             SetInfoText("Select target region");
     }
@@ -491,7 +492,7 @@ public class EnergyManipulatorMapView : MonoBehaviour
 
         ClearInputs();
         RefreshAll();
-        SetInfoText($"Transferred energy\nFrom region {_sourceRegionId.Value}\nTo region {_targetRegionId.Value}");
+        SetInfoText(FormatTransferredEnergy(_sourceRegionId.Value, _targetRegionId.Value));
     }
 
     private void RefreshAll()
@@ -554,7 +555,7 @@ public class EnergyManipulatorMapView : MonoBehaviour
 
         if (!_sourceRegionId.HasValue)
         {
-            text.text = $"{energyType}: select source";
+            text.text = FormatEnergyLine(energyType, "select source");
             return;
         }
 
@@ -562,7 +563,7 @@ public class EnergyManipulatorMapView : MonoBehaviour
 
         if (registry == null)
         {
-            text.text = $"{energyType}: registry missing";
+            text.text = FormatEnergyLine(energyType, "registry missing");
             return;
         }
 
@@ -570,7 +571,7 @@ public class EnergyManipulatorMapView : MonoBehaviour
 
         if (!_targetRegionId.HasValue)
         {
-            text.text = $"{energyType}: {EnergyVector.FormatCents(sourceEnergy)} at source";
+            text.text = FormatEnergyAtSource(energyType, sourceEnergy);
             return;
         }
 
@@ -578,12 +579,12 @@ public class EnergyManipulatorMapView : MonoBehaviour
 
         if (cost == int.MaxValue)
         {
-            text.text = $"{energyType}: route unavailable";
+            text.text = FormatEnergyLine(energyType, "route unavailable");
             return;
         }
 
         var transferable = registry.GetTransferableAmountCents(_sourceRegionId.Value, _targetRegionId.Value, energyType);
-        text.text = $"{energyType}: {EnergyVector.FormatCents(transferable)} available, cost x{EnergyVector.FormatCents(100 + Mathf.Max(0, cost))}";
+        text.text = FormatEnergyAvailable(energyType, transferable, cost);
     }
 
     private bool CanTransfer(EnergyVector requestedEnergy)
@@ -702,15 +703,15 @@ public class EnergyManipulatorMapView : MonoBehaviour
         var builder = new StringBuilder();
 
         builder.AppendLine($"ID #{info.StableId}");
-        builder.AppendLine($"Type: {info.DisplayName}");
-        builder.AppendLine($"Content: {info.ContentId}");
-        builder.AppendLine($"Biome: {info.BiomeType}");
-        builder.AppendLine($"Region ID: {info.RegionId}");
+        builder.AppendLine($"{GameLocalization.Translate("Type")}: {info.DisplayName}");
+        builder.AppendLine($"{GameLocalization.Translate("Content")}: {info.ContentId}");
+        builder.AppendLine($"{GameLocalization.Translate("Biome")}: {GameLocalization.TranslateEnum(info.BiomeType)}");
+        builder.AppendLine($"{GameLocalization.Translate("Region ID")}: {info.RegionId}");
 
         if (info.GoalNames.Count > 0)
         {
             builder.AppendLine();
-            builder.AppendLine("Goals");
+            builder.AppendLine(GameLocalization.Translate("Goals"));
 
             for (var i = 0; i < info.GoalNames.Count; i++)
                 builder.AppendLine($"- {info.GoalNames[i]}");
@@ -718,7 +719,7 @@ public class EnergyManipulatorMapView : MonoBehaviour
         else
         {
             builder.AppendLine();
-            builder.AppendLine("No active goals here");
+            builder.AppendLine(GameLocalization.Translate("No active goals here"));
         }
 
         return builder.ToString();
@@ -727,7 +728,7 @@ public class EnergyManipulatorMapView : MonoBehaviour
     private void SetInfoText(string text)
     {
         if (_infoText != null)
-            _infoText.text = text;
+            _infoText.text = GameLocalization.Translate(text);
     }
 
     private void ClearSelection()
@@ -738,6 +739,63 @@ public class EnergyManipulatorMapView : MonoBehaviour
         SetHoveredRegion(-1);
         RefreshAll();
         SetInfoText("Select source region");
+    }
+
+    private static string FormatSourceAndSelectTarget(int regionId)
+    {
+        return GameLocalization.IsRussian
+            ? $"Источник: {regionId}\nВыберите цель"
+            : $"Source region: {regionId}\nSelect target region";
+    }
+
+    private static string FormatSourceAndTarget(int? sourceRegionId, int? targetRegionId)
+    {
+        return GameLocalization.IsRussian
+            ? $"Источник: {sourceRegionId}\nЦель: {targetRegionId}"
+            : $"Source region: {sourceRegionId}\nTarget region: {targetRegionId}";
+    }
+
+    private static string FormatTransferredEnergy(int sourceRegionId, int targetRegionId)
+    {
+        return GameLocalization.IsRussian
+            ? $"Передано\nИз {sourceRegionId}\nВ {targetRegionId}"
+            : $"Transferred energy\nFrom region {sourceRegionId}\nTo region {targetRegionId}";
+    }
+
+    private static string FormatEnergyLine(EnergyType energyType, string status)
+    {
+        return $"{FormatEnergyTypeShort(energyType)}: {GameLocalization.Translate(status)}";
+    }
+
+    private static string FormatEnergyAtSource(EnergyType energyType, int sourceEnergy)
+    {
+        return GameLocalization.IsRussian
+            ? $"{FormatEnergyTypeShort(energyType)}: {EnergyVector.FormatCents(sourceEnergy)} ист."
+            : $"{energyType}: {EnergyVector.FormatCents(sourceEnergy)} at source";
+    }
+
+    private static string FormatEnergyAvailable(EnergyType energyType, int transferable, int cost)
+    {
+        var amount = EnergyVector.FormatCents(transferable);
+        var costMultiplier = EnergyVector.FormatCents(100 + Mathf.Max(0, cost));
+
+        return GameLocalization.IsRussian
+            ? $"{FormatEnergyTypeShort(energyType)}: {amount} дост. x{costMultiplier}"
+            : $"{energyType}: {amount} available, cost x{costMultiplier}";
+    }
+
+    private static string FormatEnergyTypeShort(EnergyType energyType)
+    {
+        if (!GameLocalization.IsRussian)
+            return energyType.ToString();
+
+        return energyType switch
+        {
+            EnergyType.Vibe => "V",
+            EnergyType.Electric => "E",
+            EnergyType.Smile => "S",
+            _ => GameLocalization.TranslateEnum(energyType)
+        };
     }
 
     private void ClearInputs()

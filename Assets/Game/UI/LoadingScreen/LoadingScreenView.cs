@@ -12,7 +12,7 @@ public class LoadingScreenView : MonoBehaviour
             _progressBar.value = progress.Value;
 
         if (_progressText != null)
-            _progressText.text = $"{progress.Message} {(progress.Value * 100f):0}%";
+            _progressText.text = $"{GameLocalization.TranslateLoadingMessage(progress.Message)} {(progress.Value * 100f):0}%";
     }
 
     public void Hide()

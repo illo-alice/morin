@@ -125,6 +125,6 @@ using UnityEngine.UI;
         private void RefreshText()
         {
             if (_valueText != null)
-                _valueText.text = _values.Length > 0 ? Value.ToString() : string.Empty;
+                _valueText.text = _values.Length > 0 ? GameLocalization.TranslateEnum(Value) : string.Empty;
         }
     }

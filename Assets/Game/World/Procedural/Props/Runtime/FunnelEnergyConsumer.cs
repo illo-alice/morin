@@ -113,6 +113,8 @@ public class FunnelEnergyConsumer : MonoBehaviour
 
         var energyType = SelectedEnergyType;
         var available = energyService.GetEnergy(_info.RegionId).GetCents(energyType);
-        _availableText.text = $"{energyType}: {EnergyVector.FormatCents(available)} available";
+        _availableText.text = GameLocalization.IsRussian
+            ? $"{GameLocalization.TranslateEnum(energyType)}: {EnergyVector.FormatCents(available)} доступно"
+            : $"{energyType}: {EnergyVector.FormatCents(available)} available";
     }
 }

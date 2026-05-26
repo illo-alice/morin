@@ -110,6 +110,8 @@ public class MinimapView : MonoBehaviour
         if (_clearButton != null)
             _clearButton.onClick.AddListener(OnClearButtonClicked);
 
+        GameLocalization.LanguageChanged += OnLanguageChanged;
+
         SetRouteButtonVisible(false);
         SetClearButtonVisible(false);
 
@@ -137,6 +139,8 @@ public class MinimapView : MonoBehaviour
         if (_clearButton != null)
             _clearButton.onClick.RemoveListener(OnClearButtonClicked);
 
+        GameLocalization.LanguageChanged -= OnLanguageChanged;
+
         if (_inputActions != null)
         {
             _inputActions.Player.ToggleMap.performed -= OnToggleMap;
@@ -157,6 +161,7 @@ public class MinimapView : MonoBehaviour
 
     private void OnDestroy()
     {
+        _inputActions?.Disable();
         _inputActions?.Dispose();
         _inputActions = null;
     }
@@ -531,6 +536,17 @@ public class MinimapView : MonoBehaviour
         UpdatePath();
     }
 
+    private void OnLanguageChanged()
+    {
+        if (_selectedObject != null)
+        {
+            SetInfoText(BuildObjectInfo(_selectedObject));
+            return;
+        }
+
+        GameLocalization.Apply(_infoText);
+    }
+
     private static System.Type GetPrimaryRouteFeature(MinimapObjectInfo info)
     {
         var content = info?.Content;
@@ -580,24 +596,24 @@ public class MinimapView : MonoBehaviour
         var builder = new StringBuilder();
         var localPosition = GetPositionRelativeToCentralChunk(info.Position);
         builder.AppendLine($"ID #{info.StableId}");
-        builder.AppendLine($"Type: {info.DisplayName}");
-        builder.AppendLine($"Content: {info.ContentId}");
-        builder.AppendLine($"Position: {localPosition.x:0.#}, {localPosition.y:0.#}");
-        builder.AppendLine($"Biome: {info.BiomeType}");
-        builder.AppendLine($"Region ID: {info.RegionId}");
+        builder.AppendLine($"{GameLocalization.Translate("Type")}: {GameLocalization.Translate(info.DisplayName)}");
+        builder.AppendLine($"{GameLocalization.Translate("Content")}: {GameLocalization.Translate(info.ContentId)}");
+        builder.AppendLine($"{GameLocalization.Translate("Position")}: {localPosition.x:0.#}, {localPosition.y:0.#}");
+        builder.AppendLine($"{GameLocalization.Translate("Biome")}: {GameLocalization.TranslateEnum(info.BiomeType)}");
+        builder.AppendLine($"{GameLocalization.Translate("Region ID")}: {info.RegionId}");
 
         if (info.GoalNames.Count > 0)
         {
             builder.AppendLine();
-            builder.AppendLine("Goals");
+            builder.AppendLine(GameLocalization.Translate("Goals"));
 
             for (var i = 0; i < info.GoalNames.Count; i++)
-                builder.AppendLine($"- {info.GoalNames[i]}");
+                builder.AppendLine($"- {GameLocalization.Translate(info.GoalNames[i])}");
         }
         else
         {
             builder.AppendLine();
-            builder.AppendLine("No active goals here");
+            builder.AppendLine(GameLocalization.Translate("No active goals here"));
         }
 
         return builder.ToString();
@@ -721,7 +737,7 @@ public class MinimapView : MonoBehaviour
     private void SetInfoText(string text)
     {
         if (_infoText != null)
-            _infoText.text = text;
+            _infoText.text = GameLocalization.Translate(text);
     }
 
     private void SetRouteButtonVisible(bool visible)

@@ -154,7 +154,11 @@ public class SpiritCage : MonoBehaviour
     private void RefreshText()
     {
         if (_holdText != null)
-            _holdText.text = $"hold: {_holdSeconds:0.00} sec";
+        {
+            _holdText.text = GameLocalization.IsRussian
+                ? $"Удерж.: {_holdSeconds:0.#} с"
+                : $"Hold: {_holdSeconds:0.#}s";
+        }
     }
 
     private static SpiritCagedOrbitState EnsureCageState(SpiritNpc spirit, FsmStateMachine machine)

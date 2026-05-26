@@ -71,7 +71,7 @@ public sealed class InventoryTooltip : MonoBehaviour
         itemContent.TryGet<IContentDisplayFeature>(out var display);
 
         if (_nameText != null)
-            _nameText.text = display == null || string.IsNullOrWhiteSpace(display.DisplayName) ? "Item" : display.DisplayName;
+            _nameText.text = display == null || string.IsNullOrWhiteSpace(display.DisplayName) ? GameLocalization.Translate("Item") : display.DisplayName;
 
         if (_descriptionText != null)
         {

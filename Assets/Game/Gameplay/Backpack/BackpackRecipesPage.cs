@@ -156,7 +156,7 @@ public class BackpackRecipesPage : MonoBehaviour
         _items.Add(item);
     }
 
-    private sealed class RecipeFilter<T> : IDisposable
+    private sealed class RecipeFilter<T> : IDisposable where T : Enum
     {
         private readonly IReadOnlyList<T> _values;
         private readonly Button _previousButton;
@@ -235,7 +235,7 @@ public class BackpackRecipesPage : MonoBehaviour
             if (_valueText == null)
                 return;
 
-            _valueText.text = GetValue(default).ToString();
+            _valueText.text = GameLocalization.TranslateEnum(GetValue(default));
         }
 
         private static Button FindChildButton(Transform parent, params string[] names)
