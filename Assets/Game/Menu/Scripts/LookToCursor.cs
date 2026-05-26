@@ -22,12 +22,19 @@ public class LookToCursor : MonoBehaviour
     {
         _actions ??= new InputSystem_Actions();
         CacheStartRotation();
-        _actions.Enable();
+        _actions.UI.Enable();
     }
 
     private void OnDisable()
     {
-        _actions.Disable();
+        _actions?.UI.Disable();
+    }
+
+    private void OnDestroy()
+    {
+        _actions?.Disable();
+        _actions?.Dispose();
+        _actions = null;
     }
 
     private void LateUpdate()

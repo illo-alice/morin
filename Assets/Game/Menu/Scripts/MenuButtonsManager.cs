@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
@@ -7,7 +6,7 @@ public class MenuButtonsManager : MonoBehaviour
 {
     [SerializeField] private MenuButton[] _menuButtons;
 
-    private readonly Dictionary<string, MenuButton> _buttonsById = new();
+    private readonly Dictionary<string, List<MenuButton>> _buttonsById = new();
 
     private void Awake()
     {
@@ -19,37 +18,56 @@ public class MenuButtonsManager : MonoBehaviour
         if (_buttonsById.Count == 0)
             BuildRegistry();
 
-        return _buttonsById.TryGetValue(id, out button);
+        button = null;
+
+        return _buttonsById.TryGetValue(id, out var buttons) &&
+               TryGetFirstValidButton(buttons, out button);
     }
 
     public void AddListener(string id, UnityAction action)
     {
-        if (!TryGetButton(id, out var button) || button.Button == null)
+        if (!TryGetButtons(id, out var buttons))
         {
             Debug.LogWarning($"Menu button with id '{id}' was not found.", this);
             return;
         }
 
-        button.Button.onClick.AddListener(action);
+        for (var i = 0; i < buttons.Count; i++)
+        {
+            if (buttons[i] != null && buttons[i].Button != null)
+                buttons[i].Button.onClick.AddListener(action);
+        }
     }
 
     public void RemoveListener(string id, UnityAction action)
     {
-        if (!TryGetButton(id, out var button) || button.Button == null)
+        if (!TryGetButtons(id, out var buttons))
             return;
 
-        button.Button.onClick.RemoveListener(action);
+        for (var i = 0; i < buttons.Count; i++)
+        {
+            if (buttons[i] != null && buttons[i].Button != null)
+                buttons[i].Button.onClick.RemoveListener(action);
+        }
     }
 
     public void SetButtonActive(string id, bool active)
     {
-        if (!TryGetButton(id, out var button))
+        if (!TryGetButtons(id, out var buttons))
             return;
 
-        button.gameObject.SetActive(active);
+        for (var i = 0; i < buttons.Count; i++)
+        {
+            var button = buttons[i];
 
-        if (button.Button != null)
-            button.Button.interactable = active;
+            if (button == null)
+                continue;
+
+            button.gameObject.SetActive(active);
+
+            if (button.Button != null)
+                button.Button.interactable = active;
+        }
     }
 
     public void ResetButtonsVisual()
@@ -57,8 +75,14 @@ public class MenuButtonsManager : MonoBehaviour
         if (_buttonsById.Count == 0)
             BuildRegistry();
 
-        foreach (var button in _buttonsById.Values)
-            button.ResetVisual();
+        foreach (var buttons in _buttonsById.Values)
+        {
+            for (var i = 0; i < buttons.Count; i++)
+            {
+                if (buttons[i] != null)
+                    buttons[i].ResetVisual();
+            }
+        }
     }
 
     private void BuildRegistry()
@@ -73,10 +97,36 @@ public class MenuButtonsManager : MonoBehaviour
             if (menuButton == null || string.IsNullOrWhiteSpace(menuButton.Id))
                 continue;
 
-            if (_buttonsById.ContainsKey(menuButton.Id))
-                throw new InvalidOperationException($"Duplicate menu button id '{menuButton.Id}'.");
+            if (!_buttonsById.TryGetValue(menuButton.Id, out var buttons))
+            {
+                buttons = new List<MenuButton>();
+                _buttonsById.Add(menuButton.Id, buttons);
+            }
 
-            _buttonsById.Add(menuButton.Id, menuButton);
+            buttons.Add(menuButton);
         }
+    }
+
+    private bool TryGetButtons(string id, out List<MenuButton> buttons)
+    {
+        if (_buttonsById.Count == 0)
+            BuildRegistry();
+
+        return _buttonsById.TryGetValue(id, out buttons) && buttons.Count > 0;
+    }
+
+    private static bool TryGetFirstValidButton(List<MenuButton> buttons, out MenuButton button)
+    {
+        for (var i = 0; i < buttons.Count; i++)
+        {
+            if (buttons[i] == null)
+                continue;
+
+            button = buttons[i];
+            return true;
+        }
+
+        button = null;
+        return false;
     }
 }

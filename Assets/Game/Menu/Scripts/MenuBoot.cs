@@ -4,6 +4,8 @@ using UnityEngine.InputSystem;
 
 public class MenuBoot : MonoBehaviour
 {
+    private const string MenuMusicId = "menu_theme";
+
     [Header("Input")]
     [SerializeField] private bool _startOnSubmit = true;
 
@@ -11,6 +13,7 @@ public class MenuBoot : MonoBehaviour
     [SerializeField] private GameObject _introText;
     [SerializeField] private Animator _doorsAnimator;
     [SerializeField] private string _openDoorsTrigger = "open";
+    [SerializeField] private string _openDoorsState = "StartMenu";
 
     [Header("Camera")]
     [SerializeField] private Transform _camera;
@@ -23,6 +26,13 @@ public class MenuBoot : MonoBehaviour
     private InputSystem_Actions _actions;
     private Tween _cameraTween;
     private bool _started;
+    private static bool s_wasStartedBySubmit;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetSessionState()
+    {
+        s_wasStartedBySubmit = false;
+    }
 
     private void Awake()
     {
@@ -34,7 +44,16 @@ public class MenuBoot : MonoBehaviour
 
     private void OnEnable()
     {
-        _actions.Enable();
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        if (s_wasStartedBySubmit)
+        {
+            ShowMenuImmediately();
+            return;
+        }
+
+        _actions.UI.Enable();
 
         if (_startOnSubmit)
             _actions.UI.Submit.started += StartMenu;
@@ -48,13 +67,15 @@ public class MenuBoot : MonoBehaviour
         if (_startOnSubmit)
             _actions.UI.Submit.started -= StartMenu;
 
-        _actions.Disable();
+        _actions.UI.Disable();
     }
 
     private void OnDestroy()
     {
         _cameraTween?.Kill();
+        _actions?.Disable();
         _actions?.Dispose();
+        SoundManager.StopMusic();
     }
 
     private void StartMenu(InputAction.CallbackContext context)
@@ -68,6 +89,7 @@ public class MenuBoot : MonoBehaviour
             return;
 
         _started = true;
+        s_wasStartedBySubmit = true;
         HideIntroText();
         OpenDoors();
         MoveCameraToMenu();
@@ -85,6 +107,15 @@ public class MenuBoot : MonoBehaviour
             _doorsAnimator.SetTrigger(_openDoorsTrigger);
     }
 
+    private void OpenDoorsImmediately()
+    {
+        if (_doorsAnimator == null || string.IsNullOrWhiteSpace(_openDoorsState))
+            return;
+
+        _doorsAnimator.Play(_openDoorsState, 0, 1f);
+        _doorsAnimator.Update(0f);
+    }
+
     private void MoveCameraToMenu()
     {
         if (_camera == null || _cameraTarget == null)
@@ -96,7 +127,31 @@ public class MenuBoot : MonoBehaviour
         _cameraTween?.Kill();
         _cameraTween = _camera
             .DOMove(_cameraTarget.position, _cameraMoveDuration)
-            .OnComplete(ShowButtons);
+            .OnComplete(() =>
+            {
+                ShowButtons();
+                SoundManager.PlayMusic(MenuMusicId);
+            });
+    }
+
+    private void ShowMenuImmediately()
+    {
+        _started = true;
+        HideIntroText();
+        OpenDoorsImmediately();
+        MoveCameraToTarget();
+        ShowButtons();
+        SoundManager.PlayMusic(MenuMusicId, 0f);
+    }
+
+    private void MoveCameraToTarget()
+    {
+        if (_camera == null || _cameraTarget == null)
+            return;
+
+        _cameraTween?.Kill();
+        _camera.position = _cameraTarget.position;
+        _camera.rotation = _cameraTarget.rotation;
     }
 
     private void ShowButtons()

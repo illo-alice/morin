@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 7882522235630874665}
   - component: {fileID: 1434796399484566248}
   - component: {fileID: 8872981477026982609}
+  - component: {fileID: 2965631806033545985}
   m_Layer: 5
   m_Name: MenuButton
   m_TagString: Untagged
@@ -138,7 +139,7 @@ MonoBehaviour:
   m_IgnoreLayout: 0
   m_MinWidth: -1
   m_MinHeight: -1
-  m_PreferredWidth: 360
+  m_PreferredWidth: 400
   m_PreferredHeight: 70
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
@@ -158,6 +159,23 @@ MonoBehaviour:
   _image: {fileID: 9122664621158057000}
   _button: {fileID: 7882522235630874665}
   _id: new_game
+  _label: {fileID: 1164800078754112091}
+--- !u!114 &2965631806033545985
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2311631246872157678}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a91d8615878b4fbf85396e0ba9ed9f12, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ButtonSoundFeedback
+  _button: {fileID: 7882522235630874665}
+  _hoverSoundId: ui_hover
+  _clickSoundId: ui_click
+  _volumeMultiplier: 1
 --- !u!1 &3800035682200437268
 GameObject:
   m_ObjectHideFlags: 0

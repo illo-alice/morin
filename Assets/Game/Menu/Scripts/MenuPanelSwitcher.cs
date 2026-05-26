@@ -49,6 +49,11 @@ public class MenuPanelSwitcher : MonoBehaviour
         SwitchPanel(_newGamePanel);
     }
 
+    public void ShowPanel(GameObject targetPanel)
+    {
+        SwitchPanel(targetPanel);
+    }
+
     private void SwitchPanel(GameObject targetPanel)
     {
         if (targetPanel == null)
