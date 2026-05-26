@@ -291,23 +291,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 3583464014615052438}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f5d412666c9e3994a82e26cef4e197c3, type: 3}
+  m_Script: {fileID: 11500000, guid: ee32c5d86001e6d4e8102e744cb53a0d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoorWithStealthMode
+  m_EditorClassIdentifier: Assembly-CSharp::Door
   OnStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  _snapPosition: {fileID: 2957156396809501792}
-  _confirmSnapPosition: {fileID: 291988554414821206}
-  _playerLayerName: Player
-  _snapDuration: 0.35
-  _confirmSnapDuration: 0.25
-  _returnDuration: 0.25
-  _snapEase: 9
-  _confirmSnapEase: 9
-  _returnEase: 9
-  _doorAnimationWaitTime: 0.15
-  _colliderBehaviour: {fileID: 2818321104014777327}
 --- !u!1 &5193334710827404057
 GameObject:
   m_ObjectHideFlags: 0

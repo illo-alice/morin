@@ -14,6 +14,7 @@ public class FirstPersonPlayerController : MonoBehaviour
     [SerializeField] private bool _lockCursor = true;
     [SerializeField] private float _walkSpeed = 5f;
     [SerializeField] private float _sprintSpeed = 9f;
+    [SerializeField] private bool _crouchEnabled;
     [SerializeField] private float _crouchSpeed = 2.5f;
     [SerializeField] private float _sprintRampUpSpeed = 3.5f;
     [SerializeField] private float _sprintRampDownSpeed = 5f;
@@ -182,6 +183,7 @@ public class FirstPersonPlayerController : MonoBehaviour
     private void OnDestroy()
     {
         G.Unregister(this);
+        _inputActions?.Disable();
         _inputActions?.Dispose();
         _inputActions = null;
     }
@@ -283,6 +285,13 @@ public class FirstPersonPlayerController : MonoBehaviour
     public void ApplyFovFromPlayerPrefs()
     {
         ApplyFov();
+    }
+
+    public void SetStamina(float stamina)
+    {
+        _stamina = Mathf.Clamp(stamina, 0f, MaxStamina);
+        _staminaWasDepleted = _stamina <= 0f && MaxStamina > 0f;
+        NotifyStaminaChanged();
     }
 
     public void BeginCameraExternalOverride()
@@ -506,7 +515,7 @@ public class FirstPersonPlayerController : MonoBehaviour
 
     private bool IsCrouching()
     {
-        return PlayerActions.Crouch.IsPressed();
+        return _crouchEnabled && PlayerActions.Crouch.IsPressed();
     }
 
     private float GetMoveSpeed(bool sprinting, bool crouching)

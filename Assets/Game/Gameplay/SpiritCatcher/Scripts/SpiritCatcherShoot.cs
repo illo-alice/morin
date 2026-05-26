@@ -21,8 +21,17 @@ public class SpiritCatcherShoot : MonoBehaviour
     [SerializeField] private LayerMask _spiritReleaseObstacleMask = Physics.DefaultRaycastLayers;
     [SerializeField, Min(0.01f)] private float _spiritReleaseRadius = 0.35f;
     [SerializeField] private Mode _mode;
+    [Header("Shot Conditions")]
+    [SerializeField] private SpiritCatcherAimController _aimController;
+    [SerializeField] private bool _requireAimToShoot = true;
+    [SerializeField] private bool _blockShotWhenMuzzleObstructed = true;
+    [SerializeField] private LayerMask _muzzleBlockMask = Physics.DefaultRaycastLayers;
+    [SerializeField, Min(0f)] private float _muzzleBlockDistance = 0.45f;
+    [SerializeField, Min(0f)] private float _muzzleBlockRadius = 0.12f;
+    [SerializeField] private QueryTriggerInteraction _muzzleBlockTriggers = QueryTriggerInteraction.Ignore;
     
     private static readonly List<SpiritType> CapturedSpirits = new();
+    private static readonly Collider[] MuzzleBlockBuffer = new Collider[16];
 
     private InputSystem_Actions _inputs;
     private bool _isCaptureShotActive;
@@ -33,14 +42,21 @@ public class SpiritCatcherShoot : MonoBehaviour
         _inputs ??= new InputSystem_Actions();
         _inputs.Player.Shoot.started += Shoot;
         _inputs.Player.ToggleSpiritCatcherMode.started += ToggleMode;
-        _inputs.Enable();
+        _inputs.Player.Enable();
     }
 
     private void OnDisable()
     {
         _inputs.Player.Shoot.started -= Shoot;
         _inputs.Player.ToggleSpiritCatcherMode.started -= ToggleMode;
-        _inputs.Disable();
+        _inputs.Player.Disable();
+    }
+
+    private void OnDestroy()
+    {
+        _inputs?.Disable();
+        _inputs?.Dispose();
+        _inputs = null;
     }
 
     private void ToggleMode(InputAction.CallbackContext _)
@@ -51,6 +67,9 @@ public class SpiritCatcherShoot : MonoBehaviour
     private void Shoot(InputAction.CallbackContext _)
     {
         if (_isCaptureShotActive || _isReleasing)
+            return;
+
+        if (!CanShootNow())
             return;
 
         if (_mode == Mode.Release)
@@ -212,4 +231,89 @@ public class SpiritCatcherShoot : MonoBehaviour
         return true;
     }
 
+    private bool CanShootNow()
+    {
+        if (_bulletStartPoint == null)
+            return false;
+
+        if (_requireAimToShoot)
+        {
+            ResolveAimController();
+
+            if (_aimController == null || !_aimController.IsAiming)
+                return false;
+        }
+
+        return !_blockShotWhenMuzzleObstructed || !IsMuzzleObstructed();
+    }
+
+    private void ResolveAimController()
+    {
+        if (_aimController != null)
+            return;
+
+        _aimController = GetComponentInParent<SpiritCatcherAimController>();
+
+        if (_aimController == null)
+            _aimController = FindFirstObjectByType<SpiritCatcherAimController>();
+    }
+
+    private bool IsMuzzleObstructed()
+    {
+        if (_bulletStartPoint == null || _muzzleBlockDistance <= 0f)
+            return false;
+
+        var radius = Mathf.Max(0f, _muzzleBlockRadius);
+        var origin = _bulletStartPoint.position;
+        var forward = _bulletStartPoint.forward;
+        var ownerRoot = transform.root;
+        var overlapCenter = origin + forward * Mathf.Min(radius, _muzzleBlockDistance);
+        var overlapCount = Physics.OverlapSphereNonAlloc(
+            overlapCenter,
+            radius,
+            MuzzleBlockBuffer,
+            _muzzleBlockMask,
+            _muzzleBlockTriggers);
+
+        if (HasBlockingCollider(overlapCount, ownerRoot))
+            return true;
+
+        if (radius > 0f)
+        {
+            if (!Physics.SphereCast(
+                    origin,
+                    radius,
+                    forward,
+                    out var hit,
+                    _muzzleBlockDistance,
+                    _muzzleBlockMask,
+                    _muzzleBlockTriggers))
+            {
+                return false;
+            }
+
+            return !IsOwnCollider(hit.collider, ownerRoot);
+        }
+
+        if (!Physics.Raycast(origin, forward, out var rayHit, _muzzleBlockDistance, _muzzleBlockMask, _muzzleBlockTriggers))
+            return false;
+
+        return !IsOwnCollider(rayHit.collider, ownerRoot);
+    }
+
+    private static bool HasBlockingCollider(int count, Transform ownerRoot)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            if (!IsOwnCollider(MuzzleBlockBuffer[i], ownerRoot))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsOwnCollider(Collider target, Transform ownerRoot)
+    {
+        return target == null || ownerRoot != null && target.transform.root == ownerRoot;
+    }
 }

@@ -57,6 +57,7 @@ public class InteractionController : MonoBehaviour
     {
         G.Unregister(this);
 
+        _inputActions?.Disable();
         _inputActions?.Dispose();
         _inputActions = null;
 

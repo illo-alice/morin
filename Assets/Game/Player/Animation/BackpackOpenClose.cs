@@ -47,7 +47,7 @@ public class BackpackOpenClose : MonoBehaviour
         _input.Player.ToggleBackpack.started -= Toggle;
         _input.Player.ToggleBackpack.started += Toggle;
 
-        _input.Enable();
+        _input.Player.Enable();
     }
 
     private void OnDisable()
@@ -56,7 +56,7 @@ public class BackpackOpenClose : MonoBehaviour
             return;
 
         _input.Player.ToggleBackpack.started -= Toggle;
-        _input.Disable();
+        _input.Player.Disable();
         _sequence?.Kill();
         if (_hasActiveActivity)
             UnblockPlayerControl();
@@ -68,6 +68,7 @@ public class BackpackOpenClose : MonoBehaviour
         if (_input == null)
             return;
 
+        _input.Disable();
         _input.Dispose();
         _input = null;
     }

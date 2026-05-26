@@ -11,6 +11,8 @@ public class SpiritCatcherAimController : MonoBehaviour
     private float _aimWeight;
     private bool _isSpiritCatcherActive;
 
+    public bool IsAiming => _isSpiritCatcherActive && IsAimPressed();
+
     private void OnEnable()
     {
         BindVisualController();

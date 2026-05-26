@@ -64659,9 +64659,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f5d412666c9e3994a82e26cef4e197c3, type: 3}
+  m_Script: {fileID: 11500000, guid: ee32c5d86001e6d4e8102e744cb53a0d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoorWithStealthMode
+  m_EditorClassIdentifier: Assembly-CSharp::Door
 --- !u!4 &8551251687694876631 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1339792472233896997, guid: 060377a4ffa1fee44a91db30902515b5, type: 3}
@@ -69061,9 +69061,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f5d412666c9e3994a82e26cef4e197c3, type: 3}
+  m_Script: {fileID: 11500000, guid: ee32c5d86001e6d4e8102e744cb53a0d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoorWithStealthMode
+  m_EditorClassIdentifier: Assembly-CSharp::Door
 --- !u!4 &8780710967962555116 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1339792472233896997, guid: 060377a4ffa1fee44a91db30902515b5, type: 3}

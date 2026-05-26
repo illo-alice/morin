@@ -124,7 +124,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Exit",
+                    "name": "Exit Door",
                     "type": "Button",
                     "id": "8882ca58-bed6-4b4c-a142-9260ef87c7b5",
                     "expectedControlType": "",
@@ -599,7 +599,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": ";Keyboard&Mouse",
-                    "action": "Exit",
+                    "action": "Exit Door",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

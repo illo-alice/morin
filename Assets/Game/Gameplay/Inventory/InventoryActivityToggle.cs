@@ -60,6 +60,7 @@ public sealed class InventoryActivityToggle : MonoBehaviour
     private void OnDestroy()
     {
         _toggleTween?.Kill();
+        _input?.Disable();
         _input?.Dispose();
         _input = null;
     }

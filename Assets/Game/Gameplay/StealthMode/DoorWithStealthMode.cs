@@ -40,10 +40,10 @@ public class DoorWithStealthMode : Door
     private void OnEnable()
     {
         _input ??= new InputSystem_Actions();
-        _input.Enable();
+        _input.Player.Enable();
 
         _input.Player.Interact.started += OnConfirmStarted;
-        _input.Player.Exit.started += OnReturnStarted;
+        _input.Player.ExitDoor.started += OnReturnStarted;
 
         if (_colliderBehaviour != null)
         {
@@ -57,8 +57,8 @@ public class DoorWithStealthMode : Door
         if (_input != null)
         {
             _input.Player.Interact.started -= OnConfirmStarted;
-            _input.Player.Exit.started -= OnReturnStarted;
-            _input.Disable();
+            _input.Player.ExitDoor.started -= OnReturnStarted;
+            _input.Player.Disable();
         }
 
         if (_colliderBehaviour != null)
@@ -79,6 +79,7 @@ public class DoorWithStealthMode : Door
 
     private void OnDestroy()
     {
+        _input?.Disable();
         _input?.Dispose();
         _snapSequence?.Kill();
     }

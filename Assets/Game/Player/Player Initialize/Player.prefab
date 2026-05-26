@@ -478,6 +478,7 @@ MonoBehaviour:
   _lockCursor: 1
   _walkSpeed: 5
   _sprintSpeed: 40
+  _crouchEnabled: 0
   _crouchSpeed: 2.5
   _sprintRampUpSpeed: 3.5
   _sprintRampDownSpeed: 5
@@ -598,6 +599,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 56ab9359ef766c047b1fce2aa3e56919, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StealthMode
+  _stealthEnabled: 0
   _firstPersonPlayerController: {fileID: 3637892459013578101}
   _fovOffset: -15
   _walkSpeedMultiplier: 0.5

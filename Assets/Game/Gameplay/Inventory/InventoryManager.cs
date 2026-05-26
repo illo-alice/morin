@@ -93,6 +93,7 @@ public class InventoryManager : MonoBehaviour
     {
         G.Unregister(this);
 
+        _input?.Disable();
         _input?.Dispose();
         _input = null;
     }

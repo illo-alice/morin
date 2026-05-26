@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 
 public class StealthMode : MonoBehaviour
 {
+    [SerializeField] private bool _stealthEnabled;
     [SerializeField] private FirstPersonPlayerController _firstPersonPlayerController;
     
     private InputSystem_Actions _inputs;
@@ -46,23 +47,35 @@ public class StealthMode : MonoBehaviour
     private void OnDestroy()
     {
         G.Unregister(this);
+        _inputs?.Disable();
+        _inputs?.Dispose();
+        _inputs = null;
     }
 
     private void OnEnable()
     {
+        if (!_stealthEnabled)
+            return;
+
         _inputs ??= new InputSystem_Actions();
         _inputs.Player.ToggleStealth.started += ToggleStealth;
-        _inputs.Enable();
+        _inputs.Player.Enable();
     }
 
     private void OnDisable()
     {
+        if (_inputs == null)
+            return;
+
         _inputs.Player.ToggleStealth.started -= ToggleStealth;
-        _inputs.Disable();
+        _inputs.Player.Disable();
     }
     
     private void ToggleStealth(InputAction.CallbackContext obj)
     {
+        if (!_stealthEnabled)
+            return;
+
         if (!_inStealthMode)
             EnterStealthMode();
         else
