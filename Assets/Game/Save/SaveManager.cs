@@ -2,18 +2,24 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Cysharp.Threading.Tasks;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public sealed class SaveManager : MonoBehaviour
 {
     private const string DefaultSaveFileName = "save.json";
+    private const string MenuSceneName = "Menu";
 
     [SerializeField] private string _savePath;
     [SerializeField, Min(1)] private int _objectsPerFrame = 8;
     [SerializeField] private bool _loadOnAwake;
     [SerializeField] private bool _saveOnApplicationQuit = true;
     [SerializeField] private bool _autoSaveEnabled = true;
+    [SerializeField] private bool _captureSaveScreenshot = true;
+    [SerializeField, Min(64)] private int _saveScreenshotWidth = 640;
+    [SerializeField, Min(64)] private int _saveScreenshotHeight = 360;
     [SerializeField, Min(1f)] private float _autoSaveIntervalSeconds = 10f;
 
     private readonly List<SaveTarget> _targetsBuffer = new();
@@ -32,6 +38,20 @@ public sealed class SaveManager : MonoBehaviour
     public float Progress { get; private set; }
     public bool IsBusy => _isSaving || _isLoading;
     public string FullSavePath => ResolveSavePath();
+
+    public static SaveManager EnsureInstance()
+    {
+        if (Instance != null)
+            return Instance;
+
+        var existing = FindFirstObjectByType<SaveManager>(FindObjectsInactive.Include);
+
+        if (existing != null)
+            return existing;
+
+        var saveManagerObject = new GameObject(nameof(SaveManager));
+        return saveManagerObject.AddComponent<SaveManager>();
+    }
 
     private void Awake()
     {
@@ -106,7 +126,9 @@ public sealed class SaveManager : MonoBehaviour
 
     public void SaveImmediate()
     {
-        var saveFile = CaptureSaveFile();
+        if (!TryCaptureSaveFile(true, out var saveFile))
+            return;
+
         WriteSaveFile(saveFile);
         Progress = 1f;
     }
@@ -149,6 +171,16 @@ public sealed class SaveManager : MonoBehaviour
             RestoreTarget(targets[i]);
 
         Progress = 1f;
+    }
+
+    public bool PreloadSelectedSave()
+    {
+        if (!TryReadSaveFile(out var saveFile))
+            return false;
+
+        CacheLoadedEntries(saveFile);
+        Progress = 1f;
+        return true;
     }
 
     public bool TryRestore(MonoBehaviour behaviour)
@@ -195,10 +227,32 @@ public sealed class SaveManager : MonoBehaviour
 
     public void DeleteSave()
     {
-        var path = ResolveSavePath();
+        if (!string.IsNullOrWhiteSpace(SaveSlotRegistry.CurrentSaveId))
+        {
+            DeleteSave(SaveSlotRegistry.CurrentSaveId);
+            return;
+        }
 
-        if (File.Exists(path))
-            File.Delete(path);
+        if (SaveSlotRegistry.TryGetLatestSave(out var latest))
+            DeleteSave(latest.id);
+    }
+
+    public void DeleteSave(string saveId)
+    {
+        if (string.IsNullOrWhiteSpace(saveId))
+            return;
+
+        SaveSlotRegistry.DeleteSave(saveId);
+        ClearLoadedEntriesForSave(saveId);
+    }
+
+    public void ClearLoadedEntriesForSave(string saveId)
+    {
+        if (string.IsNullOrWhiteSpace(saveId) || !string.Equals(_loadedEntriesSaveId, saveId, StringComparison.Ordinal))
+            return;
+
+        _loadedEntriesByKey.Clear();
+        _loadedEntriesSaveId = null;
     }
 
     private void AutoSaveWork()
@@ -223,6 +277,9 @@ public sealed class SaveManager : MonoBehaviour
 
     private bool BeginSave(bool requireTargets)
     {
+        if (!CanWriteGameplaySave())
+            return false;
+
         _targetsBuffer.Clear();
         _targetsBuffer.AddRange(FindSaveTargets());
 
@@ -231,9 +288,9 @@ public sealed class SaveManager : MonoBehaviour
 
         _workingSaveFile = new SaveFile
         {
-            version = 1,
             saveId = SaveSlotRegistry.CurrentSaveId,
-            worldSeed = WorldParameters.runtimeSeed,
+            saveName = SaveSlotRegistry.CurrentSaveName,
+            worldSeed = SaveSlotRegistry.ResolveSeedText(WorldParameters.runtimeSeed),
             savedAtUtc = DateTime.UtcNow.ToString("O"),
             entries = new List<SaveEntry>(_targetsBuffer.Count)
         };
@@ -310,23 +367,31 @@ public sealed class SaveManager : MonoBehaviour
         FinishLoad();
     }
 
-    private SaveFile CaptureSaveFile()
+    private bool TryCaptureSaveFile(bool requireTargets, out SaveFile saveFile)
     {
-        var saveFile = new SaveFile
+        saveFile = null;
+
+        if (!CanWriteGameplaySave())
+            return false;
+
+        var targets = FindSaveTargets();
+
+        if (requireTargets && targets.Count == 0)
+            return false;
+
+        saveFile = new SaveFile
         {
-            version = 1,
             saveId = SaveSlotRegistry.CurrentSaveId,
-            worldSeed = WorldParameters.runtimeSeed,
+            saveName = SaveSlotRegistry.CurrentSaveName,
+            worldSeed = SaveSlotRegistry.ResolveSeedText(WorldParameters.runtimeSeed),
             savedAtUtc = DateTime.UtcNow.ToString("O"),
             entries = new List<SaveEntry>()
         };
 
-        var targets = FindSaveTargets();
-
         for (var i = 0; i < targets.Count; i++)
             CaptureTarget(targets[i], saveFile);
 
-        return saveFile;
+        return true;
     }
 
     private void CaptureTarget(SaveTarget target, SaveFile saveFile)
@@ -337,7 +402,6 @@ public sealed class SaveManager : MonoBehaviour
         saveFile.entries.Add(new SaveEntry
         {
             key = target.key,
-            componentType = target.behaviour.GetType().AssemblyQualifiedName,
             json = json
         });
     }
@@ -372,7 +436,7 @@ public sealed class SaveManager : MonoBehaviour
                 continue;
             }
 
-            result.Add(new SaveTarget(behaviour, saveable, key));
+            result.Add(new SaveTarget(saveable, key));
         }
 
         return result;
@@ -464,9 +528,11 @@ public sealed class SaveManager : MonoBehaviour
         try
         {
             var json = File.ReadAllText(path);
-            saveFile = JsonUtility.FromJson<SaveFile>(json);
-            if (saveFile != null && saveFile.worldSeed != 0)
-                WorldParameters.runtimeSeed = saveFile.worldSeed;
+            saveFile = ParseSaveFile(json);
+            var seed = SaveSlotRegistry.ParseSeed(saveFile?.worldSeed);
+
+            if (saveFile != null)
+                WorldParameters.runtimeSeed = seed;
 
             return saveFile != null;
         }
@@ -490,14 +556,165 @@ public sealed class SaveManager : MonoBehaviour
             if (string.IsNullOrWhiteSpace(saveFile.saveId))
                 saveFile.saveId = SaveSlotRegistry.CurrentSaveId;
 
-            saveFile.worldSeed = WorldParameters.runtimeSeed;
+            if (string.IsNullOrWhiteSpace(saveFile.saveName))
+                saveFile.saveName = SaveSlotRegistry.GetSaveName(saveFile.saveId);
+
+            saveFile.worldSeed = SaveSlotRegistry.ResolveSeedText(WorldParameters.runtimeSeed);
             saveFile.savedAtUtc = DateTime.UtcNow.ToString("O");
-            File.WriteAllText(path, JsonUtility.ToJson(saveFile, true));
-            SaveSlotRegistry.NotifySaved(saveFile.saveId, saveFile.worldSeed, saveFile.savedAtUtc);
+            File.WriteAllText(path, CreateSaveFileJson(saveFile));
+            CaptureScreenshot(saveFile.saveId);
+            SaveSlotRegistry.NotifySaved(saveFile.saveId, saveFile.saveName, SaveSlotRegistry.ParseSeed(saveFile.worldSeed), saveFile.worldSeed);
         }
         catch (Exception exception)
         {
             Debug.LogWarning($"Failed to write save file '{path}': {exception.Message}");
+        }
+    }
+
+    public static SaveFile ParseSaveFile(string json)
+    {
+        var root = JObject.Parse(json);
+        var saveFile = new SaveFile
+        {
+            saveId = root.Value<string>(nameof(SaveFile.saveId)),
+            saveName = root.Value<string>(nameof(SaveFile.saveName)),
+            worldSeed = ReadSeedText(root[nameof(SaveFile.worldSeed)]),
+            savedAtUtc = root.Value<string>(nameof(SaveFile.savedAtUtc)),
+            entries = new List<SaveEntry>()
+        };
+
+        if (root[nameof(SaveFile.entries)] is not JArray entries)
+            return saveFile;
+
+        for (var i = 0; i < entries.Count; i++)
+        {
+            if (entries[i] is not JObject entryObject)
+                continue;
+
+            var key = entryObject.Value<string>(nameof(SaveEntry.key));
+            var valueToken = entryObject[nameof(SaveEntry.json)];
+
+            if (string.IsNullOrEmpty(key) || valueToken == null || valueToken.Type == JTokenType.Null)
+                continue;
+
+            saveFile.entries.Add(new SaveEntry
+            {
+                key = key,
+                json = valueToken.Type == JTokenType.String
+                    ? valueToken.Value<string>()
+                    : valueToken.ToString(Formatting.None)
+            });
+        }
+
+        return saveFile;
+    }
+
+    public static string CreateSaveFileJson(SaveFile saveFile)
+    {
+        var root = new JObject
+        {
+            [nameof(SaveFile.saveId)] = saveFile.saveId,
+            [nameof(SaveFile.saveName)] = saveFile.saveName,
+            [nameof(SaveFile.worldSeed)] = saveFile.worldSeed,
+            [nameof(SaveFile.savedAtUtc)] = saveFile.savedAtUtc
+        };
+
+        var entries = new JArray();
+
+        if (saveFile.entries != null)
+        {
+            for (var i = 0; i < saveFile.entries.Count; i++)
+            {
+                var entry = saveFile.entries[i];
+
+                if (entry == null || string.IsNullOrEmpty(entry.key) || string.IsNullOrEmpty(entry.json))
+                    continue;
+
+                entries.Add(new JObject
+                {
+                    [nameof(SaveEntry.key)] = entry.key,
+                    [nameof(SaveEntry.json)] = ParseEntryJson(entry.json)
+                });
+            }
+        }
+
+        root[nameof(SaveFile.entries)] = entries;
+        return root.ToString(Formatting.Indented);
+    }
+
+    private static JToken ParseEntryJson(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return JValue.CreateNull();
+
+        try
+        {
+            return JToken.Parse(json);
+        }
+        catch (JsonReaderException)
+        {
+            return json;
+        }
+    }
+
+    private static string ReadSeedText(JToken token)
+    {
+        return token == null || token.Type == JTokenType.Null
+            ? null
+            : SaveSlotRegistry.FormatSeedText(token.ToString());
+    }
+
+    private void CaptureScreenshot(string saveId)
+    {
+        if (!_captureSaveScreenshot || string.IsNullOrWhiteSpace(saveId) || !CanCaptureSaveScreenshot())
+            return;
+
+        if (!G.TryGet<ISaveScreenshotCameraProvider>(out var cameraProvider) || cameraProvider.SaveScreenshotCamera == null)
+            return;
+
+        CaptureCameraScreenshot(cameraProvider.SaveScreenshotCamera, SaveSlotRegistry.GetScreenshotPath(saveId));
+    }
+
+    private static bool CanCaptureSaveScreenshot()
+    {
+        var activeScene = SceneManager.GetActiveScene();
+        return activeScene.IsValid() && !string.Equals(activeScene.name, MenuSceneName, StringComparison.Ordinal);
+    }
+
+    private static bool CanWriteGameplaySave()
+    {
+        var activeScene = SceneManager.GetActiveScene();
+        return activeScene.IsValid() && !string.Equals(activeScene.name, MenuSceneName, StringComparison.Ordinal);
+    }
+
+    private void CaptureCameraScreenshot(Camera camera, string screenshotPath)
+    {
+        var previousTargetTexture = camera.targetTexture;
+        var previousActiveTexture = RenderTexture.active;
+        var renderTexture = RenderTexture.GetTemporary(_saveScreenshotWidth, _saveScreenshotHeight, 24, RenderTextureFormat.ARGB32);
+        var texture = new Texture2D(_saveScreenshotWidth, _saveScreenshotHeight, TextureFormat.RGB24, false);
+
+        try
+        {
+            camera.targetTexture = renderTexture;
+            RenderTexture.active = renderTexture;
+            camera.Render();
+
+            texture.ReadPixels(new Rect(0f, 0f, _saveScreenshotWidth, _saveScreenshotHeight), 0, 0);
+            texture.Apply();
+
+            File.WriteAllBytes(screenshotPath, texture.EncodeToPNG());
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"Failed to capture save screenshot '{screenshotPath}': {exception.Message}");
+        }
+        finally
+        {
+            camera.targetTexture = previousTargetTexture;
+            RenderTexture.active = previousActiveTexture;
+            RenderTexture.ReleaseTemporary(renderTexture);
+            Destroy(texture);
         }
     }
 
@@ -536,13 +753,11 @@ public sealed class SaveManager : MonoBehaviour
 
     private readonly struct SaveTarget
     {
-        public readonly MonoBehaviour behaviour;
         public readonly ISaveable saveable;
         public readonly string key;
 
-        public SaveTarget(MonoBehaviour behaviour, ISaveable saveable, string key)
+        public SaveTarget(ISaveable saveable, string key)
         {
-            this.behaviour = behaviour;
             this.saveable = saveable;
             this.key = key;
         }
@@ -551,9 +766,9 @@ public sealed class SaveManager : MonoBehaviour
     [Serializable]
     public sealed class SaveFile
     {
-        public int version;
         public string saveId;
-        public int worldSeed;
+        public string saveName;
+        public string worldSeed;
         public string savedAtUtc;
         public List<SaveEntry> entries;
     }
@@ -562,7 +777,6 @@ public sealed class SaveManager : MonoBehaviour
     public sealed class SaveEntry
     {
         public string key;
-        public string componentType;
         public string json;
     }
 }
@@ -571,9 +785,12 @@ public static class SaveSlotRegistry
 {
     private const string SaveFolderName = "Saves";
     private const string SaveExtension = ".json";
+    private const string ScreenshotExtension = ".png";
 
     public static string CurrentSaveId { get; private set; }
+    public static string CurrentSaveName { get; private set; }
     public static int CurrentSeed { get; private set; }
+    public static string CurrentSeedText { get; private set; }
 
     public static IReadOnlyList<SaveSlotInfo> GetSaves()
     {
@@ -621,27 +838,31 @@ public static class SaveSlotRegistry
         return false;
     }
 
-    public static SaveSlotInfo CreateNewSave(int seed)
+    public static SaveSlotInfo CreateNewSave(int seed, string saveName = null, string seedText = null)
     {
         var now = DateTime.UtcNow.ToString("O");
         var saveId = $"save_{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}".Substring(0, 28);
+        saveName = ResolveSaveName(saveName);
+        seedText = FormatSeedText(string.IsNullOrWhiteSpace(seedText) ? seed.ToString() : seedText);
         CurrentSaveId = saveId;
+        CurrentSaveName = saveName;
         CurrentSeed = seed;
+        CurrentSeedText = seedText;
 
         Directory.CreateDirectory(GetSaveDirectory());
 
         var saveFile = new SaveManager.SaveFile
         {
-            version = 1,
             saveId = saveId,
-            worldSeed = seed,
+            saveName = saveName,
+            worldSeed = seedText,
             savedAtUtc = now,
             entries = new List<SaveManager.SaveEntry>()
         };
 
-        File.WriteAllText(GetSavePath(saveId), JsonUtility.ToJson(saveFile, true));
+        File.WriteAllText(GetSavePath(saveId), SaveManager.CreateSaveFileJson(saveFile));
 
-        return new SaveSlotInfo(saveId, seed, now, GetSavePath(saveId));
+        return new SaveSlotInfo(saveId, saveName, seed, seedText, now, GetSavePath(saveId), GetScreenshotPath(saveId));
     }
 
     public static bool SelectLatestSave()
@@ -656,7 +877,9 @@ public static class SaveSlotRegistry
     public static void SelectSave(SaveSlotInfo save)
     {
         CurrentSaveId = save.id;
+        CurrentSaveName = save.name;
         CurrentSeed = save.worldSeed;
+        CurrentSeedText = save.worldSeedText;
         WorldParameters.runtimeSeed = save.worldSeed;
     }
 
@@ -676,18 +899,76 @@ public static class SaveSlotRegistry
         return false;
     }
 
-    public static void NotifySaved(string saveId, int seed, string savedAtUtc)
+    public static void DeleteSave(SaveSlotInfo save)
+    {
+        DeleteSave(save.id);
+    }
+
+    public static void DeleteSave(string saveId)
+    {
+        if (string.IsNullOrWhiteSpace(saveId))
+            return;
+
+        var savePath = GetSavePath(saveId);
+        if (File.Exists(savePath))
+            File.Delete(savePath);
+
+        DeleteScreenshot(saveId);
+
+        if (string.Equals(CurrentSaveId, saveId, StringComparison.Ordinal))
+        {
+            CurrentSaveId = null;
+            CurrentSaveName = null;
+            CurrentSeed = 0;
+            CurrentSeedText = null;
+        }
+
+        if (SaveManager.Instance != null)
+            SaveManager.Instance.ClearLoadedEntriesForSave(saveId);
+    }
+
+    public static void DeleteScreenshot(string saveId)
+    {
+        if (string.IsNullOrWhiteSpace(saveId))
+            return;
+
+        var screenshotPath = GetScreenshotPath(saveId);
+        if (File.Exists(screenshotPath))
+            File.Delete(screenshotPath);
+    }
+
+    public static void NotifySaved(string saveId, string saveName, int seed, string seedText)
     {
         if (string.IsNullOrWhiteSpace(saveId))
             return;
 
         CurrentSaveId = saveId;
+        CurrentSaveName = string.IsNullOrWhiteSpace(saveName) ? GetSaveName(saveId) : saveName.Trim();
         CurrentSeed = seed;
+        CurrentSeedText = FormatSeedText(string.IsNullOrWhiteSpace(seedText) ? seed.ToString() : seedText);
+    }
+
+    public static string GetSaveName(string saveId)
+    {
+        if (string.IsNullOrWhiteSpace(saveId))
+            return ResolveSaveName(null);
+
+        var path = GetSavePath(saveId);
+
+        if (File.Exists(path) && TryReadInfo(path, out var info) && !string.IsNullOrWhiteSpace(info.name))
+            return info.name;
+
+        return ResolveSaveName(null);
     }
 
     public static string GetSavePath(string saveId)
     {
         return Path.Combine(GetSaveDirectory(), $"{saveId}{SaveExtension}");
+    }
+
+    public static string GetScreenshotPath(string saveId)
+    {
+        return Path.Combine(GetSaveDirectory(), $"{saveId}{ScreenshotExtension}");
     }
 
     private static string GetSaveDirectory()
@@ -702,12 +983,13 @@ public static class SaveSlotRegistry
         try
         {
             var json = File.ReadAllText(path);
-            var header = JsonUtility.FromJson<SaveManager.SaveFile>(json);
+            var header = SaveManager.ParseSaveFile(json);
 
             if (header == null || string.IsNullOrWhiteSpace(header.saveId))
                 return false;
 
-            info = new SaveSlotInfo(header.saveId, header.worldSeed, header.savedAtUtc, path);
+            var seed = ParseSeed(header.worldSeed);
+            info = new SaveSlotInfo(header.saveId, header.saveName, seed, FormatSeedText(header.worldSeed), header.savedAtUtc, path, GetScreenshotPath(header.saveId));
             return true;
         }
         catch (Exception exception)
@@ -716,20 +998,59 @@ public static class SaveSlotRegistry
             return false;
         }
     }
+
+    private static string ResolveSaveName(string saveName)
+    {
+        if (!string.IsNullOrWhiteSpace(saveName))
+            return saveName.Trim();
+
+        return $"SAVE {GetSaves().Count + 1}";
+    }
+
+    public static string ResolveSeedText(int seed)
+    {
+        if (!string.IsNullOrWhiteSpace(CurrentSeedText) && ParseSeed(CurrentSeedText) == seed)
+            return CurrentSeedText;
+
+        return FormatSeed(seed);
+    }
+
+    public static string FormatSeed(int seed)
+    {
+        return Mathf.Clamp(seed, 0, 99999999).ToString("D8");
+    }
+
+    public static string FormatSeedText(string seedText)
+    {
+        return FormatSeed(ParseSeed(seedText));
+    }
+
+    public static int ParseSeed(string seedText)
+    {
+        return int.TryParse(seedText, out var seed)
+            ? Mathf.Clamp(seed, 0, 99999999)
+            : 0;
+    }
 }
 
 public readonly struct SaveSlotInfo
 {
     public readonly string id;
+    public readonly string name;
     public readonly int worldSeed;
+    public readonly string worldSeedText;
     public readonly string savedAtUtc;
     public readonly string path;
+    public readonly string screenshotPath;
 
-    public SaveSlotInfo(string id, int worldSeed, string savedAtUtc, string path)
+    public SaveSlotInfo(string id, string name, int worldSeed, string worldSeedText, string savedAtUtc, string path, string screenshotPath)
     {
         this.id = id;
+        this.name = name;
         this.worldSeed = worldSeed;
+        this.worldSeedText = worldSeedText;
         this.savedAtUtc = savedAtUtc;
         this.path = path;
+        this.screenshotPath = screenshotPath;
     }
 }

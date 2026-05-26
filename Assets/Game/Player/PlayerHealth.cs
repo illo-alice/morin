@@ -14,6 +14,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     public float MaxHealth => _maxHealth;
     public bool IsDead => _health <= 0f;
     public event Action<float, float> HealthChanged;
+    public event Action Died;
 
     private void Awake()
     {
@@ -30,13 +31,29 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         NotifyHealthChanged();
 
         if (IsDead)
-            _died?.Invoke();
+            NotifyDied();
+    }
+
+    public void SetHealth(float health)
+    {
+        var wasDead = IsDead;
+        _health = Mathf.Clamp(health, 0f, _maxHealth);
+        NotifyHealthChanged();
+
+        if (!wasDead && IsDead)
+            NotifyDied();
     }
 
     private void NotifyHealthChanged()
     {
         HealthChanged?.Invoke(_health, _maxHealth);
         _healthChanged?.Invoke(_health, _maxHealth);
+    }
+
+    private void NotifyDied()
+    {
+        Died?.Invoke();
+        _died?.Invoke();
     }
 }
 

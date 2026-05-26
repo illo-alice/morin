@@ -59,7 +59,7 @@ public class GoalManager : MonoBehaviour, IRoutineBootable
         onProgress?.Invoke(new BootProgress(1f, $"Generated {_goals.Count} goals"));
         yield return null;
     }
-
+    
     private void GenerateGoals(PreGeneratorData data)
     {
         _goals.Clear();
@@ -230,5 +230,10 @@ public class GoalManager : MonoBehaviour, IRoutineBootable
 
             goal.Progress.Value += EnergyVector.ToDecimal(eventData.AmountCents);
         }
+    }
+
+    public void SetGoalProgress(int index, decimal progress)
+    {
+        _goals[index].Progress.Value = progress;
     }
 }

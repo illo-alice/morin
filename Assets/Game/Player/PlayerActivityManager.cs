@@ -70,6 +70,22 @@ public sealed class PlayerActivityManager : MonoBehaviour
         return true;
     }
 
+    public void ForceActivate(PlayerActivityKind activityKind, UnityEngine.Object owner)
+    {
+        if (activityKind == PlayerActivityKind.None)
+            throw new ArgumentException($"{nameof(PlayerActivityKind.None)} cannot be activated.", nameof(activityKind));
+
+        if (owner == null)
+            return;
+
+        var changed = ActiveActivity != activityKind || ActiveOwner != owner;
+        ActiveActivity = activityKind;
+        ActiveOwner = owner;
+
+        if (changed)
+            OnActiveActivityChanged.Invoke(ActiveActivity);
+    }
+
     public void Deactivate(UnityEngine.Object owner)
     {
         if (owner == null || ActiveOwner != owner)
@@ -98,4 +114,6 @@ public enum PlayerActivityKind
     Inventory,
     Minimap,
     Manipulator,
+    GameMenu,
+    Death,
 }
