@@ -1,51 +1,36 @@
-# Morin
+# Morinville
 
-Morin - это игра от первого лица про исследование и выживание. Игрок изучает процедурно сгенерированный мир, взаимодействует с духами и использует необычные структуры, чтобы превращать ресурсы окружения в прогресс.
+A first-person exploration and survival game built in Unity as my diploma project. Explore a procedurally generated world, gather clues and ingredients, and decide how to use the spirits you catch to complete each run's objectives.
 
-Игрок исследует локации, заходит в здания, ищет улики и ингредиенты, переживает столкновения с опасностями и постепенно разбирается в устройстве мира. Главная идея игры не только в сборе предметов, но и в понимании того, что требуется конкретному месту: какие духи там обитают, какие рецепты можно собрать и куда нужно направить полученную энергию.
+## Gameplay
 
-## Игровой цикл
+| Gathering ingredients | An encounter indoors |
+| :---: | :---: |
+| ![Picking up an ingredient inside a building](docs/media/morin-ingredient-pickup.gif) | ![An NPC approaches the player inside a building](docs/media/morin-encounter.gif) |
 
-Основной игровой цикл строится вокруг исследования, подготовки и выполнения задач:
+| Procedural objectives | Transferring energy |
+| :---: | :---: |
+| ![Using a structure tied to a generated objective](docs/media/morin-objectives.gif) | ![Using the map interface to transfer energy](docs/media/morin-energy-transfer.gif) |
 
-1. Исследовать мир и находить здания, структуры, духов, ингредиенты и угрозы.
-2. Использовать рюкзак и страницы с уликами, чтобы понять текущую ситуацию: типы духов, рецепты, цели и связи между предметами.
-3. Собирать ингредиенты, а затем приносить их к энергетической трубе.
-4. Ловить духов с помощью Spirit Catcher и решать, как их использовать.
-5. Выполнять сгенерированные цели: сжигать духов в печах, удерживать духов в клетках или доставлять энергию в воронки.
-6. Сохранять прогресс, продвигаться дальше по миру и повторять цикл с новыми структурами, рецептами и рисками.
+*Footage from the diploma build. The in-game interface shown here is in Russian.*
 
-Этот цикл делает прохождение похожим на расследование. Сначала игрок собирает информацию, а затем превращает ее в конкретные действия.
+## How it plays
 
-## Цель игры
+Find clues while exploring, then use your backpack to connect ingredients, recipes, and objectives. Catch spirits and decide where to use them: hold one in a cage, burn one in a furnace, or deliver energy to a collector. The objectives depend on what the world generates, so finding an item is only the first step; you still have to work out where it belongs.
 
-Цель игрока - выполнить набор сгенерированных задач для текущего мира. Эти задачи зависят от процедурного наполнения и могут требовать разных взаимодействий с игровыми системами:
+## Systems in the project
 
-- поймать и использовать духов определенных типов;
-- удерживать духов в клетках заданное время;
-- сжигать духов в печах;
-- доставлять полученную энергию в воронки.
+| System | Implementation |
+| --- | --- |
+| [Procedural world](Assets/Game/World/Procedural) | Generates terrain and zones, places buildings and interactive structures, and streams the world in chunks as the player explores. Spirits are assigned to generated locations, and each zone uses different weights for weak, normal, and strong enemies in buildings. |
+| [Procedural ingredients and recipes](Assets/Game/Gameplay/Recipe) | Builds recipes from biome-specific ingredients. The bottled ingredients get their own names, liquid colors, and visual properties. |
+| [Objectives](Assets/Game/Systems/Goals) and gameplay | Connects spirit capture, inventory, clues, recipes, and interactive structures to a generated set of objectives. |
+| [NPC behavior and editor tooling](Assets/Game/Core/FSM) | NPCs use a finite state machine with vision and hearing conditions. The project includes a Unity graph editor for inspecting and editing states and transitions. |
+| [Save system](Assets/Game/Save) | Save slots and autosave preserve inventory, player vitals, position, and changes to world objects. |
+| Gameplay interface | Backpack views for inventory, recipes, clues, and objectives. |
 
-Рюкзак выступает как инструмент планирования. В нем отображаются рецепты, цели, улики и связи между ингредиентами, чтобы игрок мог понять, куда идти дальше и каких ресурсов ему не хватает.
+## Open the project
 
-## Конец игры
+This repository contains the Unity source for the diploma project. Open it with **Unity 6000.3.9f1** and let Package Manager restore the dependencies in [`Packages/manifest.json`](Packages/manifest.json). Start from [`Menu.unity`](Assets/Game/Scenes/Menu.unity) for the normal menu flow.
 
-Игра может завершиться двумя основными способами.
-
-Победа наступает, когда игрок выполняет все активные сгенерированные цели. В этот момент основная задача забега считается выполненной: мир достаточно изучен, нужные духи и энергия обработаны, а поставленная для этого прохождения цель закрыта.
-
-Поражение наступает, когда здоровье игрока опускается до нуля. После смерти управление отключается, открывается экран смерти, и игрок может вернуться в главное меню.
-
-## Текущее состояние проекта
-
-Проект сделан на Unity и содержит системы для:
-
-- процедурной генерации мира и потоковой загрузки чанков;
-- процедурной генерации ингредиентов;
-- звука;
-- слотов сохранения и автосохранения;
-- здоровья игрока и обработки смерти;
-- инвентаря и интерфейса рюкзака;
-- ловли и хранения духов;
-- генерации улик и рецептов;
-- структурных целей для клеток, печей, воронок и доставки энергии.
+**Stack:** C#, Unity 6, URP, Unity Input System, UniTask.
